@@ -36,6 +36,14 @@ make setup
 
 7. You should be good to go! 🎉
 
+## Headless Linux box (no desktop)
+
+For a server or LXC (e.g. `claude-box`), install only the terminal-safe subset (tmux and editor basics):
+
+```sh
+git clone https://github.com/jmpa-io/.dotfiles ~/.dotfiles && ~/.dotfiles/bin/install-headless.sh
+```
+
 ## Tools
 
 See [docs/tools.md](docs/tools.md) for a full inventory of every tool, CLI, plugin, and binary used in this repo — including a gap analysis of what's missing.
