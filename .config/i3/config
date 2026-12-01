@@ -16,11 +16,11 @@ set $wm_gap_width     15
 set $wm_border_size   3
 
 # colors.
-set $wm_color_active_bg      #556064
-set $wm_color_active_fg      #80FFF9
-set $wm_color_inactive_bg    #2F3D44
-set $wm_color_inactive_fg    #1ABC9C
-set $wm_color_background     #2B2C2B
+set $wm_color_active_bg      #bd93f9
+set $wm_color_active_fg      #282a36
+set $wm_color_inactive_bg    #44475a
+set $wm_color_inactive_fg    #f8f8f2
+set $wm_color_background     #282a36
 
 # keys.
 set $wm_key_left    Left
@@ -89,7 +89,7 @@ smart_borders on
 client.focused            $wm_color_active_bg   $wm_color_active_bg   $wm_color_active_fg   $wm_color_active_bg   $wm_color_active_bg
 client.focused_inactive   $wm_color_inactive_bg $wm_color_inactive_bg $wm_color_inactive_fg $wm_color_inactive_bg $wm_color_inactive_bg
 client.unfocused          $wm_color_inactive_bg $wm_color_inactive_bg $wm_color_inactive_fg $wm_color_inactive_bg $wm_color_inactive_bg
-client.urgent             $wm_color_inactive_bg $wm_color_inactive_bg $wm_color_inactive_fg $wm_color_inactive_bg $wm_color_inactive_bg
+client.urgent             #ff5555 #ff5555 #282a36 #ff5555 #ff5555
 client.placeholder        $wm_color_inactive_bg $wm_color_inactive_bg $wm_color_inactive_fg $wm_color_inactive_bg $wm_color_inactive_bg
 client.background         $wm_color_inactive_bg $wm_color_inactive_bg $wm_color_inactive_fg $wm_color_inactive_bg $wm_color_inactive_bg
 

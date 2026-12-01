@@ -93,7 +93,7 @@ info() {
       echo "Right-click: bar menu"
       ;;
     filesystem)
-      if [[ "$mode" == tip ]]; then
+      if [[ "$mode" == tip || "$mode" == text ]]; then
         df -h -x tmpfs -x devtmpfs -x efivarfs -x squashfs --output=pcent,used,size,target | tail -n +2
       else
         exec "$bin/polybar-disk-details.sh"

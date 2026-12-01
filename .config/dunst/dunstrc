@@ -7,14 +7,14 @@
     follow = keyboard
     origin = top-right
     offset = (16, 48)
-    width = (300, 420)
-    height = (0, 240)
+    width = (400, 560)
+    height = (0, 320)
     notification_limit = 5
     gap_size = 8
-    corner_radius = 8
+    corner_radius = 10
     frame_width = 2
-    padding = 12
-    horizontal_padding = 14
+    padding = 16
+    horizontal_padding = 18
     separator_height = 0
     transparency = 0
 
@@ -35,7 +35,7 @@
 
     # progress bars (volume/brightness style: dunstify -h int:value:42 ...).
     progress_bar = true
-    progress_bar_height = 8
+    progress_bar_height = 10
     progress_bar_frame_width = 0
     progress_bar_corner_radius = 4
 
@@ -43,8 +43,8 @@
     icon_theme = "Papirus-Dark, Adwaita"
     enable_recursive_icon_lookup = true
     icon_position = left
-    min_icon_size = 32
-    max_icon_size = 48
+    min_icon_size = 48
+    max_icon_size = 64
     icon_corner_radius = 6
 
     # behaviour.

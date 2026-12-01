@@ -14,7 +14,10 @@
 exec --no-startup-id /bin/sh -c 'dbus-update-activation-environment --systemd DISPLAY XAUTHORITY && systemctl --user restart dunst'
 
 # run polkit-gnome-authentication-agent-1, which handles auth for GUI applications.
-exec --no-startup-id /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
+exec --no-startup-id env XDG_CONFIG_HOME=$HOME/.config/polkit-agent FONTCONFIG_FILE=$HOME/.config/polkit-agent/fonts.conf /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
+
+# automatically mount removable drives through UDisks2.
+exec --no-startup-id udiskie --automount --no-tray
 
 # run nitrogen, to setup the background wallpaper.
 exec --no-startup-id nitrogen --restore
@@ -41,4 +44,3 @@ exec --no-startup-id pulseaudio --start
 
 # run polybar, for a nice bar at the top of the screen on this machine.
 exec_always --no-startup-id $HOME/.config/polybar/launch.sh
-
