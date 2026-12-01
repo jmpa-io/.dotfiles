@@ -14,10 +14,10 @@ PKG_LINUX   = sudo pacman -S --needed --noconfirm
 # to pull i3, picom, dunst etc. in implicitly; list them so plain Arch gets them.
 DESKTOP_PKGS = i3-wm picom dunst dmenu polybar rofi scrot xclip xorg-xrdb \
 	xdg-user-dirs lightdm lightdm-slick-greeter \
-	volumeicon pavucontrol arandr polkit-gnome pcmanfm ranger btop pulseaudio xorg-xrandr \
-	ttf-firacode-nerd noto-fonts-emoji adwaita-cursors papirus-icon-theme imagemagick
+	volumeicon pavucontrol arandr polkit-gnome pcmanfm udiskie ranger btop pulseaudio xorg-xrandr \
+	ttf-firacode-nerd noto-fonts-emoji adwaita-cursors papirus-icon-theme
 # AUR on Arch (some, like clipit and lightdm-settings, are only in Manjaro's repos).
-DESKTOP_AUR_PKGS = i3lock-color xautolock clipit lightdm-settings
+DESKTOP_AUR_PKGS = i3lock-color xautolock clipit lightdm-settings web-greeter
 
 # Generic install macro: $(call pkg,<darwin-pkg>,<linux-pkg>)
 # Falls back to darwin pkg if linux pkg not specified.
@@ -123,6 +123,7 @@ configure: \
 	configure-iterm2 \
 	configure-bin \
 	configure-common \
+	configure-copilot \
 	configure-dotfiles-d \
 	configure-tmux \
 	configure-vscode \
@@ -154,6 +155,7 @@ setup: \
 	setup-fonts \
 	configure-bin \
 	setup-common \
+	configure-copilot \
 	configure-dotfiles-d \
 	setup-tmux \
 	setup-i3 \
@@ -498,7 +500,7 @@ setup-i3lock: configure-i3lock
 .PHONY: configure-system setup-system
 configure-system: ## Install /etc config from system/ (Linux only).
 ifeq ($(OS),linux)
-	@cd system && for f in $$(find etc -type f); do \
+	@cd system && for f in $$(find etc usr -type f); do \
 		if cmp -s "$$f" "/$$f"; then \
 			echo "  /$$f unchanged"; \
 		else \
@@ -530,6 +532,11 @@ ifeq ($(OS),linux)
 	$(call link-file,.config/gtk-3.0/settings.ini,$(HOME)/.config/gtk-3.0/settings.ini)
 	$(call link-file,.config/qt5ct/qt5ct.conf,$(HOME)/.config/qt5ct/qt5ct.conf)
 	$(call link-file,.config/Kvantum/kvantum.kvconfig,$(HOME)/.config/Kvantum/kvantum.kvconfig)
+	$(call link-file,.config/Kvantum/KvDracula/KvDracula.kvconfig,$(HOME)/.config/Kvantum/KvDracula/KvDracula.kvconfig)
+	$(call link-file,.config/Kvantum/KvDracula/KvDracula.svg,$(HOME)/.config/Kvantum/KvDracula/KvDracula.svg)
+	$(call link-file,.config/polkit-agent/gtk-3.0/gtk.css,$(HOME)/.config/polkit-agent/gtk-3.0/gtk.css)
+	$(call link-file,.config/polkit-agent/gtk-3.0/settings.ini,$(HOME)/.config/polkit-agent/gtk-3.0/settings.ini)
+	$(call link-file,.config/polkit-agent/fonts.conf,$(HOME)/.config/polkit-agent/fonts.conf)
 	$(call link-file,.config/i3-scrot.conf,$(HOME)/.config/i3-scrot.conf)
 else
 configure-desktop:
@@ -808,12 +815,12 @@ configure-common: ## Configure common shell files.
 configure-common: .config/common
 	$(call cfg-home,.config/common)
 	@# If ~/bin already points at the repo's bin dir, per-script links would be written back into the repo (and i3/polybar call the .sh names), so skip them.
-	@if [ -L $(HOME)/bin ] && [ "$$(cd $(HOME)/bin && pwd -P)" = "$$(cd $(CURDIR)/.config/common/bin && pwd -P)" ]; then \
+	@if [ -L $(HOME)/bin ] && [ "$$(cd $(HOME)/bin && pwd -P)" = "$$(cd $(PWD)/.config/common/bin && pwd -P)" ]; then \
 		echo "  ~/bin -> .config/common/bin already; scripts are available by their .sh names"; \
 	else \
 		mkdir -p $(HOME)/bin; \
-		for f in $$(find $(CURDIR)/.config/common/bin -type f -name "*.sh" ! -path "*/.tests/*"); do \
-			rel=$${f#$(CURDIR)/.config/common/bin/}; \
+		for f in $$(find $(PWD)/.config/common/bin -type f -name "*.sh" ! -path "*/.tests/*"); do \
+			rel=$${f#$(PWD)/.config/common/bin/}; \
 			dir=$$(dirname $$rel); \
 			dest=$(HOME)/bin/$$([ "$$dir" = "." ] && echo "" || echo "$$dir/")$$(basename $$rel .sh); \
 			mkdir -p $$(dirname $$dest); \
@@ -830,6 +837,15 @@ configure-dotfiles-d: ## Symlink versioned shell files into ~/.dotfiles.d/.
 	@ln -sf $(CURDIR)/.config/common/aliases $(HOME)/.dotfiles.d/aliases && echo "  linked aliases"
 	@ln -sf $(CURDIR)/.config/common/.ai-aliases $(HOME)/.dotfiles.d/ai-aliases && echo "  linked ai-aliases"
 	@ln -sf $(CURDIR)/.config/common/wt $(HOME)/.dotfiles.d/wt && echo "  linked wt"
+
+.PHONY: configure-copilot
+configure-copilot: ## Configure GitHub Copilot to rewrite shell commands through RTK.
+	@if ! command -v rtk >/dev/null 2>&1 && [ ! -x "$(HOME)/.local/bin/rtk" ]; then \
+		echo "rtk is not installed; install it before running make configure-copilot" >&2; \
+		exit 1; \
+	fi
+	$(call link-file,.copilot/copilot-instructions.md,$(HOME)/.copilot/copilot-instructions.md)
+	$(call link-file,.copilot/hooks/rtk-rewrite.json,$(HOME)/.copilot/hooks/rtk-rewrite.json)
 
 .PHONY: configure-npmrc
 configure-npmrc: ## Symlink .npmrc into home directory.
@@ -878,6 +894,10 @@ test-links: ## Test link-backup/cfg-home (backups, idempotency) in a temp HOME.
 .PHONY: test-aws-keepalive
 test-aws-keepalive: ## Test aws-keepalive (stubbed aws + crontab).
 	@bash $(CURDIR)/.config/common/bin/.tests/test-aws-keepalive.sh
+
+.PHONY: test-aws-keepalive
+test-aws-keepalive: ## Test aws-keepalive (stubbed aws + crontab).
+	@bash $(PWD)/.config/common/bin/.tests/test-aws-keepalive.sh
 
 # ---------------------------------------------------------------
 # Housekeeping

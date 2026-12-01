@@ -32,8 +32,8 @@ bindsym $mod+$smod+r restart
 
 # screenshots.
 bindsym Print             exec --no-startup-id "$HOME/bin/system/i3-scrot.sh"
-bindsym $mod+Print        --release exec --no-startup-id "$HOME/bin/system/i3-scrot.sh" -w
-bindsym $mod+Shift+Print  --release exec --no-startup-id "$HOME/bin/system/i3-scrot.sh" -s
+bindsym $mod+Print        exec --no-startup-id "$HOME/bin/system/i3-scrot.sh -s"
+bindsym $mod+Shift+Print  exec --no-startup-id "$HOME/bin/system/i3-scrot.sh -w"
 
 # F1 - terminal (alt).
 bindsym $mod+F1           exec $wm_terminal
@@ -158,4 +158,3 @@ bindsym $mod+$smod+F12 mode "$mode_system"
 
 # set gaps mode.
 bindsym $mod+$smod+g mode "$mode_gaps"
-

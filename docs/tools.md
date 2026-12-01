@@ -197,7 +197,10 @@ Complete breakdown of every tool, CLI, plugin, and binary used in this dotfiles 
 | Tool | Purpose |
 |------|---------|
 | [Claude Code](https://claude.ai/code) (`claude`) | Primary AI coding assistant — worktree-aware launcher |
-| [GitHub Copilot](https://github.com/features/copilot) | Inline completion fallback via copilot-cmp |
+| [GitHub Copilot](https://github.com/features/copilot) | CLI assistant and inline completion fallback via copilot-cmp |
+| [RTK](https://github.com/rtk-ai/rtk) (`rtk`) | Compresses shell-command output; `make configure-copilot` links the user-level Copilot hook and instructions |
+
+RTK is installed separately from this repo. Install it using the upstream instructions, then run `make configure-copilot`; start a new Copilot CLI session to load the hook.
 
 ---
 
@@ -274,6 +277,7 @@ Complete breakdown of every tool, CLI, plugin, and binary used in this dotfiles 
 | [tty-clock](https://github.com/xorg62/tty-clock) | Terminal clock |
 | [fastfetch](https://github.com/fastfetch-cli/fastfetch) | System info (aliased as `neofetch`) |
 | [pcmanfm](https://wiki.lxde.org/en/PCManFM) | GUI file manager |
+| [udiskie](https://github.com/coldfix/udiskie) | Automatically mounts removable drives via UDisks2 at login |
 
 ### System config (`system/`, Linux only)
 
@@ -349,7 +353,7 @@ Installed to `~/bin/` via `make configure-common`. Scripts live in `.config/comm
 | Script | Purpose |
 |--------|---------|
 | `aws-cloudfront-invalidate-distribution` | Looks up a CloudFront distribution by repo name and creates a `/*` invalidation |
-| `aws-keepalive` | `on [profile]` / `off` / `status` installs a cron job that refreshes the AWS SSO session every 15 min while the IAM Identity Center session lasts (default 8 h; raise it to keep the login for days), warns and `status` shows when it is failing |
+| `aws-keepalive` | `on [profile]` / `off` / `status` installs a cron job that refreshes the AWS SSO session every 15 min so you stay authed until the SSO registration expires (~90 days) |
 | `aws-ssm-list-parameters-by-name` | Lists all SSM parameter names in the authed account with pagination |
 | `github-actions-clear-workflow-runs` | Bulk-deletes all workflow runs for a given `org/repo` (token from SSM) |
 | `github-list-repository-topics` | Lists topics for a given `org/repo` via GitHub API |
