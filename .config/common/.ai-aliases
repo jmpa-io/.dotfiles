@@ -2,21 +2,22 @@
 # AI tool launchers — sourced conditionally by .zshrc only when claude is present.
 # Safe to omit on machines without Claude Code.
 
-# claude — launcher with quarantine auto-removal on macOS.
+# claude — launcher with quarantine auto-removal on macOS, plus auto-approve
+# mode support (shared toggle with the copilot() wrapper in common/aliases —
+# run `auto-approve` to flip it for both tools, in any tmux pane).
 # Worktree selection is a shell concern — use 'wt cd' before invoking.
 claude() {
   local bin
   bin=$(whence -p claude)
 
-  local ver_file="$HOME/.claude/.last-xattr-version"
-  if [[ "$bin" -nt "$ver_file" ]]; then
-    local cur_ver
-    cur_ver=$("$bin" --version 2>/dev/null | awk '{print $1}')
-    if [[ "$(<"$ver_file" 2>/dev/null)" != "$cur_ver" ]]; then
-      xattr -d com.apple.quarantine "$bin" 2>/dev/null
-      echo "$cur_ver" > "$ver_file"
+  if xattr -p com.apple.quarantine "$bin" &>/dev/null; then
+    if ! xattr -d com.apple.quarantine "$bin" 2>/dev/null; then
+      echo "claude: failed to clear quarantine on $bin — run: sudo xattr -d com.apple.quarantine $bin" >&2
     fi
   fi
 
-  command claude "$@"
+  local -a extra_args=()
+  [[ -f "$HOME/.auto_approve" ]] && extra_args=(--permission-mode bypassPermissions)
+
+  command claude "${extra_args[@]}" "$@"
 }

@@ -1,6 +1,10 @@
 
-# determine os (export so it's available in .zshrc).
-os=$(uname) || { echo "failed to get operating system" >&2; exit 1; }
+# determine os (export so it's available in .zshrc). $OSTYPE avoids forking uname on every shell.
+case "$OSTYPE" in
+darwin*) os=Darwin ;;
+linux*) os=Linux ;;
+*) os=$(uname) || { echo "failed to get operating system" >&2; exit 1; } ;;
+esac
 export os
 
 # general (cross-platform).
@@ -9,7 +13,7 @@ export ROOT="$HOME/go/src/github.com"
 export PATH="$PATH:$HOME/bin"
 export PATH="$HOME/.local/bin:$PATH"
 export EDITOR="nvim"
-export BROWSER="firefox"
+export BROWSER="chrome"
 
 # zsh.
 export HISTFILE="$HOME/.zhistory" # history file location.

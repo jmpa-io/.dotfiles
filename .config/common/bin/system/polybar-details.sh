@@ -105,7 +105,10 @@ info() {
 
 declare -A actions
 order=()
-action() { actions["> $1"]="$2"; order+=("> $1"); }
+action() {
+  actions["> $1"]="$2"
+  order+=("> $1")
+}
 
 # Run info in this shell (not a subshell) so action() registers the actions.
 tmp=$(mktemp)

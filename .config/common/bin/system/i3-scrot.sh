@@ -40,8 +40,14 @@ open=(-e 'xdg-open "$f" &')
 delay=()
 [[ -n "$2" ]] && delay=(-d "$2")
 
-saved()  { sleep 1; notify-send "screenshot has been saved in $scrot_dir"; }
-copied() { sleep 1; notify-send "screenshot has been copied to clipboard"; }
+saved() {
+  sleep 1
+  notify-send "screenshot has been saved in $scrot_dir"
+}
+copied() {
+  sleep 1
+  notify-send "screenshot has been copied to clipboard"
+}
 
 case "$1" in
   ""|-d|--desk)                   scrot "${delay[@]}" "${open[@]}" && saved ;;

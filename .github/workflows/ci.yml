@@ -6,6 +6,14 @@ on:
   pull_request:
     branches: [main]
 
+# Least privilege by default; jobs that need more (the lint status checks) ask for it.
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
 
   # ── Detect which paths changed ───────────────────────────────────────────────
@@ -15,8 +23,8 @@ jobs:
       shell: ${{ steps.filter.outputs.shell }}
       makefile: ${{ steps.filter.outputs.makefile }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: dorny/paths-filter@v3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
         with:
           filters: |
@@ -25,6 +33,7 @@ jobs:
               - '.config/zsh/**'
               - '.config/common/bin/**'
               - '.config/common/aliases'
+              - '.config/common/wt'
               - 'scripts/**'
             makefile:
               - 'Makefile'
@@ -36,21 +45,25 @@ jobs:
       contents: read
       statuses: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Lint
-        uses: super-linter/super-linter@v7
+        uses: super-linter/super-linter@2da136927bd4a73596db63044b504547c62cb854 # v9.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Read root-level linter configs (.editorconfig, .hadolint.yaml).
+          LINTER_RULES_PATH: .
           VALIDATE_ALL_CODEBASE: false
           VALIDATE_BASH: true
           VALIDATE_BASH_EXEC: true
           VALIDATE_SHELL_SHFMT: true
+          VALIDATE_DOCKERFILE_HADOLINT: true
+          VALIDATE_GITHUB_ACTIONS: true
           VALIDATE_YAML: true
           VALIDATE_JSON: true
           VALIDATE_MARKDOWN: true
-          FILTER_REGEX_EXCLUDE: '(.config/tmux/plugins/.*|.config/vscode/extensions\.json)'
+          FILTER_REGEX_EXCLUDE: '(.config/tmux/plugins/.*|.config/vscode/.*\.json)'
 
   # ── makefile ─────────────────────────────────────────────────────────────────
   makefile:
@@ -58,7 +71,7 @@ jobs:
     if: needs.changes.outputs.makefile == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Validate Makefile targets parse correctly
         run: make --dry-run help
 
@@ -68,9 +81,13 @@ jobs:
     if: needs.changes.outputs.shell == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Install zsh
-        run: sudo apt-get install -y zsh
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install zsh and tmux
+        run: sudo apt-get install -y zsh tmux
+      - name: Configure dotfiles.d symlinks
+        run: make configure-dotfiles-d
+      - name: Configure tmux (sets base-index 1 required by tests)
+        run: make configure-tmux
       - name: Run ai-aliases tests
         run: make test-ai-aliases
       - name: Run tmux tests

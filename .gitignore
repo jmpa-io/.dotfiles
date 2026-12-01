@@ -5,12 +5,14 @@
 /aws
 **/.DS_Store
 
-# Work-specific opencode config — contains internal work URLs, not for public repos.
-.config/opencode/opencode.work.json
 
 # Diagnostics dump from fix.sh — force-add with: git add -f dist/diagnostics.txt
 dist/diagnostics.txt
-dist/work-certs/
 .worktrees/
 .config/zsh/.zcompdump
 dist/arch-test/
+__pycache__/
+
+# Local, network-specific dev-container scaffold (Artifactory mirror config,
+# pre-fetched AUR sources, etc). Not portable — never commit this.
+test/arch/.local-devbox/

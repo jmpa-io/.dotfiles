@@ -12,4 +12,3 @@ if [[ -f "$pidFile" ]]; then
 fi
 
 [[ "${1:-}" == "--mini" ]] && echo "%{F#E07E7E}🔓%{F-}" || echo "🖥️ [%{F#E07E7E}🔓%{F-}]"
-

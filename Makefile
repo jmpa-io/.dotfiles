@@ -8,7 +8,7 @@ OS := $(shell uname | tr '[:upper:]' '[:lower:]')
 
 # Package manager per OS.
 PKG_DARWIN  = brew install
-PKG_LINUX   = sudo pacman -S --noconfirm
+PKG_LINUX   = sudo pacman -S --needed --noconfirm
 
 # i3 desktop packages (Arch and Manjaro). Manjaro's 'manjaro-i3-settings' used
 # to pull i3, picom, dunst etc. in implicitly; list them so plain Arch gets them.
@@ -29,7 +29,7 @@ endef
 
 # Symlink a config directory into ~/.config/.
 define cfg
-	ln -sfn $(PWD)/$1 $(HOME)/.config/
+	ln -sfn $(CURDIR)/$1 $(HOME)/.config/
 endef
 
 # Symlink one repo file to a destination: $(call link-file,<repo path>,<dest>).
@@ -37,21 +37,33 @@ endef
 # the repo copy; otherwise leaves it alone and says so.
 define link-file
 	@mkdir -p "$$(dirname "$2")"; \
-	if [ -L "$2" ] && [ "$$(readlink "$2")" = "$(PWD)/$1" ]; then \
+	if [ -L "$2" ] && [ "$$(readlink "$2")" = "$(CURDIR)/$1" ]; then \
 		echo "  $2 already linked"; \
 	elif [ ! -e "$2" ] && [ ! -L "$2" ]; then \
-		ln -s "$(PWD)/$1" "$2" && echo "  linked $2"; \
-	elif [ -f "$2" ] && [ ! -L "$2" ] && cmp -s "$2" "$(PWD)/$1"; then \
-		ln -sf "$(PWD)/$1" "$2" && echo "  linked $2 (was identical)"; \
+		ln -s "$(CURDIR)/$1" "$2" && echo "  linked $2"; \
+	elif [ -f "$2" ] && [ ! -L "$2" ] && cmp -s "$2" "$(CURDIR)/$1"; then \
+		ln -sf "$(CURDIR)/$1" "$2" && echo "  linked $2 (was identical)"; \
 	else \
-		echo "  $2 differs from the repo copy — skipped (see: diff $2 $(PWD)/$1)"; \
+		echo "  $2 differs from the repo copy — skipped (see: diff $2 $(CURDIR)/$1)"; \
 	fi
 endef
 
-# Symlink files from a directory directly into $HOME/.
+# Force-link one repo file to a destination: $(call link-backup,<repo path>,<dest>).
+# A real file at <dest> that differs from the repo copy is first moved aside to
+# <dest>.dotfiles-bak.<timestamp>, so re-running never loses local edits.
+define link-backup
+	mkdir -p "$$(dirname "$2")"; \
+	if [ -e "$2" ] && [ ! -L "$2" ] && ! cmp -s "$2" "$(CURDIR)/$1"; then \
+		mv "$2" "$2.dotfiles-bak.$$(date +%s)" || { echo "  backup of $2 failed, not replacing it" >&2; exit 1; }; \
+		echo "  backed up $2"; \
+	fi; \
+	ln -sf "$(CURDIR)/$1" "$2"
+endef
+
+# Symlink files from a directory directly into $HOME/ (see link-backup).
 define cfg-home
 	for f in $$(find $1 -mindepth 1 -maxdepth 1 -type f); do \
-		ln -sf $(PWD)/$$f $(HOME)/; \
+		$(call link-backup,$$f,$(HOME)/$$(basename $$f)); \
 	done
 endef
 
@@ -84,7 +96,8 @@ install: \
 	install-terraform \
 	install-kubectl \
 	install-ripgrep \
-	install-act
+	install-act \
+	install-rtk
 # NOTE: deno and ansible-lint are intentionally omitted here — Mason installs
 # them automatically when Neovim first opens (they're in mason.lua ensure_installed).
 # Mason's bin dir (~/.local/share/nvim/mason/bin) is on PATH via .zshenv.
@@ -113,7 +126,8 @@ configure: \
 	configure-copilot \
 	configure-dotfiles-d \
 	configure-tmux \
-	configure-vscode
+	configure-vscode \
+	configure-rtk
 
 .PHONY: setup
 setup: ## Install AND configure ALL tools.
@@ -153,7 +167,8 @@ setup: \
 	install-terraform \
 	install-kubectl \
 	install-ripgrep \
-	install-act
+	install-act \
+	setup-rtk
 # NOTE: deno and ansible-lint are intentionally omitted here — Mason installs
 # them automatically when Neovim first opens (they're in mason.lua ensure_installed).
 # Mason's bin dir (~/.local/share/nvim/mason/bin) is on PATH via .zshenv.
@@ -222,8 +237,7 @@ install-github-cli: ## Install 'github-cli'.
 
 configure-github-cli: ## Configure 'github-cli'.
 configure-github-cli: .config/gh
-	mkdir -p $(HOME)/.config/gh
-	ln -sf $(PWD)/.config/gh/config.yml $(HOME)/.config/gh/config.yml
+	@$(call link-backup,.config/gh/config.yml,$(HOME)/.config/gh/config.yml)
 	gh auth status &>/dev/null || gh auth login
 	gh auth setup-git
 
@@ -237,7 +251,7 @@ setup-github-cli: install-github-cli configure-github-cli
 configure-ssh: ## Configure 'ssh'.
 configure-ssh: .config/ssh
 	mkdir -p $(HOME)/.ssh
-	ln -sf $(PWD)/.config/ssh/config $(HOME)/.ssh/config
+	@$(call link-backup,.config/ssh/config,$(HOME)/.ssh/config)
 
 setup-ssh: configure-ssh
 
@@ -342,7 +356,7 @@ install-neovim: ## Install 'neovim'.
 configure-neovim: ## Configure 'neovim'.
 configure-neovim: .config/neovim $(HOME)/.config
 	git submodule update --init --recursive
-	ln -sfn $(PWD)/.config/neovim/ $(HOME)/.config/nvim
+	ln -sfn $(CURDIR)/.config/neovim/ $(HOME)/.config/nvim
 
 setup-neovim: install-neovim configure-neovim
 
@@ -355,7 +369,7 @@ install-wezterm: ## Install 'wezterm'.
 ifeq ($(OS),darwin)
 	brew install --cask wezterm
 else
-	sudo pacman -S --noconfirm wezterm
+	sudo pacman -S --needed --noconfirm wezterm
 endif
 
 configure-wezterm: ## Configure 'wezterm'.
@@ -382,7 +396,7 @@ setup-btop: configure-btop
 .PHONY: install-polybar configure-polybar setup-polybar
 install-polybar: ## Install 'polybar' (Linux only).
 ifeq ($(OS),linux)
-	sudo pacman -S --noconfirm polybar
+	sudo pacman -S --needed --noconfirm polybar
 else
 	@echo "Skipping polybar installation (Linux only)."
 endif
@@ -421,7 +435,7 @@ setup-picom: configure-picom
 .PHONY: install-pulsemixer setup-pulsemixer
 install-pulsemixer: ## Install 'pulsemixer' (Linux only).
 ifeq ($(OS),linux)
-	sudo pacman -S --noconfirm pulsemixer
+	sudo pacman -S --needed --noconfirm pulsemixer
 else
 	@echo "Skipping pulsemixer installation (Linux only)."
 endif
@@ -435,7 +449,7 @@ setup-pulsemixer: install-pulsemixer
 .PHONY: install-brightnessctl setup-brightnessctl
 install-brightnessctl: ## Install 'brightnessctl' and add the user to 'video' (Linux only).
 ifeq ($(OS),linux)
-	sudo pacman -S --noconfirm brightnessctl
+	sudo pacman -S --needed --noconfirm brightnessctl
 	sudo usermod -aG video $(USER)
 else
 	@echo "Skipping brightnessctl installation (Linux only)."
@@ -451,7 +465,7 @@ setup-brightnessctl: install-brightnessctl
 configure-i3: ## Configure 'i3' (Linux only).
 ifeq ($(OS),linux)
 configure-i3: .config/i3
-	ln -sfn $(PWD)/.config/i3 $(HOME)/.i3
+	ln -sfn $(CURDIR)/.config/i3 $(HOME)/.i3
 else
 configure-i3:
 	@echo "Skipping i3 configuration (Linux only)."
@@ -538,10 +552,37 @@ else
 	@echo "Skipping desktop installation (Linux only)."
 endif
 
-install-desktop-aur: ## Install the desktop's AUR packages via yay (Linux only).
+install-desktop-aur: ## Install the desktop's AUR packages via yay (Linux only). Set AUR_SRC_DIR=<dir with <pkg>/PKGBUILD> to build from staged sources instead (no yay, no network to the AUR).
 ifeq ($(OS),linux)
+ifdef AUR_SRC_DIR
+# Offline/restricted networks: build each package from $(AUR_SRC_DIR)/<pkg> in a scratch copy
+# (makepkg writes src/ and pkg/ next to the PKGBUILD). Already-installed packages are skipped.
+# A package with no staged PKGBUILD is an error (they are all required by the desktop), after
+# the others have been built.
+	@missing=""; \
+	for pkg in $(DESKTOP_AUR_PKGS); do \
+		if pacman -Qi "$$pkg" >/dev/null 2>&1; then \
+			echo "  $$pkg already installed"; \
+		elif [ ! -f "$(AUR_SRC_DIR)/$$pkg/PKGBUILD" ]; then \
+			echo "  warning: no $(AUR_SRC_DIR)/$$pkg/PKGBUILD for $$pkg" >&2; \
+			missing="$$missing $$pkg"; \
+		else \
+			build=$$(mktemp -d) || exit 1; \
+			cp -R "$(AUR_SRC_DIR)/$$pkg/." "$$build/" \
+				&& (cd "$$build" && makepkg -si --noconfirm --needed); \
+			rc=$$?; \
+			rm -rf "$$build"; \
+			[ $$rc -eq 0 ] || exit $$rc; \
+		fi; \
+	done; \
+	if [ -n "$$missing" ]; then \
+		echo "error: AUR packages with no staged source in $(AUR_SRC_DIR):$$missing" >&2; \
+		exit 1; \
+	fi
+else
 	@command -v yay >/dev/null 2>&1 || $(MAKE) --no-print-directory install-yay
 	yay -S --needed --noconfirm $(DESKTOP_AUR_PKGS)
+endif
 else
 	@echo "Skipping desktop AUR installation (Linux only)."
 endif
@@ -557,12 +598,16 @@ else
 	@echo "Skipping nitrogen installation (Linux only)."
 endif
 
-install-yay: ## Build and install the 'yay' AUR helper (Linux only).
+install-yay: ## Build and install the 'yay' AUR helper (Linux only). Set YAY_SRC=<dir with PKGBUILD> to skip the AUR clone.
 ifeq ($(OS),linux)
 	sudo pacman -S --needed --noconfirm base-devel git
 	rm -rf dist/yay-bin
 	@mkdir -p dist
+ifdef YAY_SRC
+	cp -R $(YAY_SRC) dist/yay-bin
+else
 	git clone https://aur.archlinux.org/yay-bin.git dist/yay-bin
+endif
 	cd dist/yay-bin && makepkg -si --noconfirm
 else
 	@echo "Skipping yay installation (Linux only)."
@@ -575,8 +620,8 @@ configure-bin: ## Link the repo's scripts into ~/bin by their .sh names (if ~/bi
 	@if [ -e $(HOME)/bin ] || [ -L $(HOME)/bin ]; then \
 		echo "  ~/bin already exists — leaving it alone"; \
 	else \
-		for f in $$(find $(PWD)/.config/common/bin -type f -name "*.sh" ! -path "*/.tests/*"); do \
-			rel=$${f#$(PWD)/.config/common/bin/}; \
+		for f in $$(find $(CURDIR)/.config/common/bin -type f -name "*.sh" ! -path "*/.tests/*"); do \
+			rel=$${f#$(CURDIR)/.config/common/bin/}; \
 			mkdir -p "$(HOME)/bin/$$(dirname $$rel)"; \
 			ln -s "$$f" "$(HOME)/bin/$$rel"; \
 		done; \
@@ -604,7 +649,7 @@ install-docker: ## Install 'docker'.
 ifeq ($(OS),darwin)
 	brew install --cask docker
 else
-	sudo pacman -S --noconfirm docker docker-compose
+	sudo pacman -S --needed --noconfirm docker docker-compose
 endif
 
 setup-docker: install-docker
@@ -617,7 +662,7 @@ setup-docker: install-docker
 configure-iterm2: ## Configure 'iTerm2' profile (macOS only).
 ifeq ($(OS),darwin)
 	mkdir -p "$(HOME)/Library/Application Support/iTerm2/DynamicProfiles"
-	ln -sfn $(PWD)/.config/iterm2/Default.json \
+	ln -sfn $(CURDIR)/.config/iterm2/Default.json \
 		"$(HOME)/Library/Application Support/iTerm2/DynamicProfiles/Default.json"
 	@mkdir -p $(HOME)/bin
 	@if [ -f "/Applications/iTerm.app/Contents/Resources/utilities/imgcat" ]; then \
@@ -626,6 +671,8 @@ ifeq ($(OS),darwin)
 	else \
 		echo "  imgcat not found — is iTerm2 installed?"; \
 	fi
+	@defaults write com.googlecode.iterm2 DimInactiveSplitPanes -bool true
+	@defaults write com.googlecode.iterm2 SplitPaneDimmingAmount -float 0.3
 else
 	@echo "Skipping iTerm2 configuration (macOS only)."
 endif
@@ -643,14 +690,14 @@ configure-vscode: ## Configure VS Code settings and extensions (macOS only).
 ifeq ($(OS),darwin)
 configure-vscode: .config/vscode
 	@mkdir -p "$(HOME)/Library/Application Support/Code/User"
-	@ln -sf $(PWD)/.config/vscode/settings.json \
+	@ln -sf $(CURDIR)/.config/vscode/settings.json \
 		"$(HOME)/Library/Application Support/Code/User/settings.json"
-	@ln -sf $(PWD)/.config/vscode/extensions.json \
+	@ln -sf $(CURDIR)/.config/vscode/extensions.json \
 		"$(HOME)/Library/Application Support/Code/User/extensions.json"
 	@echo "  linked VS Code settings.json and extensions.json"
 	@if command -v code >/dev/null 2>&1; then \
 		echo "  installing recommended extensions..."; \
-		jq -r '.recommendations[]' $(PWD)/.config/vscode/extensions.json 2>/dev/null | \
+		jq -r '.recommendations[]' $(CURDIR)/.config/vscode/extensions.json 2>/dev/null | \
 			grep -v '^\s*//' | \
 			xargs -I{} code --install-extension {} --force; \
 	else \
@@ -670,9 +717,9 @@ setup-vscode: configure-vscode
 .PHONY: install-fonts setup-fonts
 install-fonts: ## Install fonts (Linux only).
 ifeq ($(OS),linux)
-	sudo pacman -S --noconfirm noto-fonts-emoji
+	sudo pacman -S --needed --noconfirm noto-fonts-emoji
 	mkdir -p $(HOME)/.local/share/fonts
-	cp $(PWD)/fonts/*.ttf $(PWD)/fonts/*.otf $(HOME)/.local/share/fonts/ 2>/dev/null || true
+	cp $(CURDIR)/fonts/*.ttf $(CURDIR)/fonts/*.otf $(HOME)/.local/share/fonts/ 2>/dev/null || true
 	fc-cache -fv
 else
 	@echo "Skipping font installation (Linux only — macOS uses brew cask)."
@@ -689,7 +736,7 @@ install-terraform: ## Install 'terraform'.
 ifeq ($(OS),darwin)
 	brew install hashicorp/tap/terraform
 else
-	sudo pacman -S --noconfirm terraform
+	sudo pacman -S --needed --noconfirm terraform
 endif
 
 # ---------------------------------------------------------------
@@ -721,6 +768,23 @@ else
 endif
 
 # ---------------------------------------------------------------
+# rtk
+# ---------------------------------------------------------------
+
+.PHONY: install-rtk configure-rtk setup-rtk
+install-rtk: ## Install 'rtk' (CLI proxy that filters command output before it reaches the LLM).
+ifeq ($(OS),darwin)
+	brew install rtk
+else
+	@echo "Install rtk manually on Linux: https://github.com/rtk-ai/rtk"
+endif
+
+configure-rtk: ## Wire the rtk hook into Claude Code (global, hook-only — no RTK.md/CLAUDE.md injection).
+	rtk init -g --hook-only --auto-patch
+
+setup-rtk: install-rtk configure-rtk
+
+# ---------------------------------------------------------------
 # rclone (used by obsidian-upload-to-google-drive script)
 # ---------------------------------------------------------------
 
@@ -735,7 +799,7 @@ install-rclone: ## Install 'rclone'.
 .PHONY: install-xautolock
 install-xautolock: ## Install 'xautolock' (Linux only).
 ifeq ($(OS),linux)
-	sudo pacman -S --noconfirm xautolock
+	sudo pacman -S --needed --noconfirm xautolock
 else
 	@echo "Skipping xautolock installation (Linux only)."
 endif
@@ -770,8 +834,9 @@ setup-common: configure-common
 .PHONY: configure-dotfiles-d
 configure-dotfiles-d: ## Symlink versioned shell files into ~/.dotfiles.d/.
 	@mkdir -p $(HOME)/.dotfiles.d
-	@ln -sf $(PWD)/.config/common/aliases $(HOME)/.dotfiles.d/aliases && echo "  linked aliases"
-	@ln -sf $(PWD)/.config/common/.ai-aliases $(HOME)/.dotfiles.d/ai-aliases && echo "  linked ai-aliases"
+	@ln -sf $(CURDIR)/.config/common/aliases $(HOME)/.dotfiles.d/aliases && echo "  linked aliases"
+	@ln -sf $(CURDIR)/.config/common/.ai-aliases $(HOME)/.dotfiles.d/ai-aliases && echo "  linked ai-aliases"
+	@ln -sf $(CURDIR)/.config/common/wt $(HOME)/.dotfiles.d/wt && echo "  linked wt"
 
 .PHONY: configure-copilot
 configure-copilot: ## Configure GitHub Copilot to rewrite shell commands through RTK.
@@ -784,11 +849,51 @@ configure-copilot: ## Configure GitHub Copilot to rewrite shell commands through
 
 .PHONY: configure-npmrc
 configure-npmrc: ## Symlink .npmrc into home directory.
-	@ln -sf $(PWD)/.config/common/.npmrc $(HOME)/.npmrc && echo "  linked .npmrc"
+	@ln -sf $(CURDIR)/.config/common/.npmrc $(HOME)/.npmrc && echo "  linked .npmrc"
+
+# ---------------------------------------------------------------
+# Quality: `make lint`, `make format` and `make test` (same names as the org's
+# other repos; CI runs these too).
+# ---------------------------------------------------------------
+
+# Fails with a clear message when a tool is missing: $(call require,<tool>).
+define require
+	@command -v $1 >/dev/null 2>&1 || { echo "  missing '$1' (install it, e.g. brew install $1)" >&2; exit 1; }
+endef
+
+.PHONY: lint lint-sh lint-workflows lint-docker format test
+lint: lint-sh lint-workflows lint-docker ## Lint everything (shell, workflows, Dockerfiles).
+
+lint-sh: ## Lint shell scripts (shellcheck + shfmt --diff).
+	$(call require,shellcheck)
+	$(call require,shfmt)
+	@files=$$(bin/list-shell-files.sh) && shellcheck -x $$files && shfmt -d $$files
+
+lint-workflows: ## Lint GitHub Actions workflows (actionlint).
+	$(call require,actionlint)
+	@actionlint
+
+lint-docker: ## Lint Dockerfiles (hadolint).
+	$(call require,hadolint)
+	@hadolint Dockerfile test/arch/Dockerfile
+
+format: ## Format shell scripts (shfmt, per .editorconfig).
+	$(call require,shfmt)
+	@shfmt -w $$(bin/list-shell-files.sh)
+
+test: test-ai-aliases test-links test-aws-keepalive test-tmux ## Run the fast tests (the ones CI runs).
 
 .PHONY: test-ai-aliases
 test-ai-aliases: ## Test .ai-aliases shell functions.
-	@zsh $(PWD)/.config/common/bin/.tests/test-ai-aliases.sh
+	@zsh $(CURDIR)/.config/common/bin/.tests/test-ai-aliases.sh
+
+.PHONY: test-links
+test-links: ## Test link-backup/cfg-home (backups, idempotency) in a temp HOME.
+	@bash $(CURDIR)/.config/common/bin/.tests/test-links.sh
+
+.PHONY: test-aws-keepalive
+test-aws-keepalive: ## Test aws-keepalive (stubbed aws + crontab).
+	@bash $(CURDIR)/.config/common/bin/.tests/test-aws-keepalive.sh
 
 .PHONY: test-aws-keepalive
 test-aws-keepalive: ## Test aws-keepalive (stubbed aws + crontab).
@@ -811,7 +916,7 @@ install-tmux: ## Install 'tmux'.
 configure-tmux: ## Configure 'tmux'.
 configure-tmux: .config/tmux $(HOME)/.config
 	$(call cfg,.config/tmux)
-	ln -sfn $(PWD)/.config/tmux $(HOME)/.tmux
+	ln -sfn $(CURDIR)/.config/tmux $(HOME)/.tmux
 
 setup-tmux: install-tmux configure-tmux
 
@@ -819,17 +924,17 @@ setup-tmux: install-tmux configure-tmux
 test-arch: ## Test the COMMITTED dotfiles (HEAD) in a clean Arch container (needs docker; screenshot in dist/arch-test/).
 	docker build -q -t dotfiles-arch-test -f test/arch/Dockerfile test/arch
 	@mkdir -p dist/arch-test
-	git archive HEAD | docker run -i --rm -v "$(PWD)/dist/arch-test:/out" dotfiles-arch-test \
+	git archive HEAD | docker run -i --rm -v "$(CURDIR)/dist/arch-test:/out" dotfiles-arch-test \
 		bash -c 'mkdir -p /tmp/src && tar -x -C /tmp/src && SRC=/tmp/src bash /tmp/src/test/arch/run-tests.sh'
 
 test-arch-worktree: ## Same, but test the working tree including uncommitted changes.
 	docker build -q -t dotfiles-arch-test -f test/arch/Dockerfile test/arch
 	@mkdir -p dist/arch-test
-	docker run --rm -v "$(PWD):/src:ro" -v "$(PWD)/dist/arch-test:/out" \
+	docker run --rm -v "$(CURDIR):/src:ro" -v "$(CURDIR)/dist/arch-test:/out" \
 		dotfiles-arch-test /src/test/arch/run-tests.sh
 
 test-tmux: ## Test tmux session functions (pane counts + idempotency).
-	@bash $(PWD)/.config/common/bin/.tests/test-tmux.sh
+	@bash $(CURDIR)/.config/common/bin/.tests/test-tmux.sh
 
 
 # ---------------------------------------------------------------

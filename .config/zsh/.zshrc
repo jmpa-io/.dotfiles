@@ -17,15 +17,21 @@
 [[ -n "$HOMEBREW_PREFIX" ]] && export PATH="$HOMEBREW_PREFIX/bin:$HOMEBREW_PREFIX/sbin:$PATH"
 
 # enable for tab-completion.
-# Skip compaudit if the dump file is less than 24h old (fast path).
-# Regenerate fully if it's stale — catches new completions from brew installs etc.
+# Always pass -d explicitly so zsh reuses the cached dump rather than scanning
+# the full fpath (1235+ files) — this saves ~350ms on every startup.
+# Regenerate fully if the dump is >7 days old; recompile the .zwc so subsequent
+# starts use the binary cache instead of re-parsing the 2200-line text dump.
 autoload -U compinit
+_zcd="${ZDOTDIR:-$HOME}/.zcompdump"
 # shellcheck disable=SC1036,SC1072,SC1073,SC1009  # zsh extended glob qualifier — not valid bash syntax
-if [[ -n ~/.zcompdump(#qN.mh+24) ]]; then
-  compinit
+if [[ -n ${_zcd}(#qN.mh+168) ]]; then
+  compinit -d "$_zcd"
+  zcompile "$_zcd" 2>/dev/null
 else
-  compinit -C
+  compinit -C -d "$_zcd"
+  [[ "$_zcd" -nt "${_zcd}.zwc" ]] && zcompile "$_zcd" 2>/dev/null
 fi
+unset _zcd
 
 # enable to allow tab completion to work with dashes.
 # eg. try `cp -` + tab
@@ -60,7 +66,7 @@ setopt HIST_VERIFY            # do not execute immediately upon history expansio
 # all processes (including non-interactive ones like Claude Code). Sourcing it
 # again here would double-run pyenv init, gh auth token, etc.
 if [[ -d "$HOME/.dotfiles.d" ]]; then
-  for f in "$HOME/.dotfiles.d/aliases" "$HOME/.dotfiles.d/ai-aliases"; do
+  for f in "$HOME/.dotfiles.d/aliases" "$HOME/.dotfiles.d/wt" "$HOME/.dotfiles.d/ai-aliases"; do
     [[ -f "$f" ]] && source "$f"
   done
 else
@@ -72,10 +78,28 @@ else
 fi
 
 
+# zsh-defer: load eagerly (tiny), then defer everything else until zle is idle.
+# This makes the prompt appear instantly; plugins finish loading in the background
+# before the first keypress lands.
+source "$HOME/.zsh/zsh-defer/zsh-defer.plugin.zsh"
+
 # use starship, if installed.
+# Cache the init script keyed by the binary's mtime — invalidated automatically on upgrade.
 if command -v starship &>/dev/null; then
-  eval "$(starship init zsh)" \
-    || die "failed to setup starship"
+  # zsh builtins (no forks): ${commands[...]} and zstat, instead of $(command -v)/date/stat.
+  _starship_bin=${commands[starship]}
+  zmodload -F zsh/stat b:zstat 2>/dev/null && zstat -A _starship_mtime +mtime -- "$_starship_bin" 2>/dev/null
+  _starship_cache="${XDG_CACHE_HOME:-$HOME/.cache}/starship-init-${_starship_mtime}.zsh"
+  # no mtime (zstat unavailable) means no safe cache key: skip the cache.
+  if [[ -z "$_starship_mtime" ]]; then
+    eval "$(starship init zsh)" || die "failed to setup starship"
+  elif [[ ! -f "$_starship_cache" ]]; then
+    rm -f "${XDG_CACHE_HOME:-$HOME/.cache}"/starship-init-*.zsh
+    starship init zsh > "$_starship_cache"
+  fi
+  # shellcheck disable=SC1090
+  [[ -n "$_starship_mtime" ]] && { source "$_starship_cache" || die "failed to setup starship"; }
+  unset _starship_bin _starship_mtime _starship_cache
 fi
 
 # enable zsh-syntax-highlighting + zsh-autosuggestions.
@@ -84,19 +108,19 @@ case "$os" in
     alias firefox='/Applications/Firefox.app/Contents/MacOS/firefox --marionette -remote-allow-system-access'
     if [[ -n "$HOMEBREW_PREFIX" ]]; then
       if [[ -f "$HOMEBREW_PREFIX/opt/zsh-syntax-highlighting/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ]]; then
-        source "$HOMEBREW_PREFIX/opt/zsh-syntax-highlighting/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
+        zsh-defer source "$HOMEBREW_PREFIX/opt/zsh-syntax-highlighting/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
       fi
       if [[ -f "$HOMEBREW_PREFIX/opt/zsh-autosuggestions/share/zsh-autosuggestions/zsh-autosuggestions.zsh" ]]; then
-        source "$HOMEBREW_PREFIX/opt/zsh-autosuggestions/share/zsh-autosuggestions/zsh-autosuggestions.zsh"
+        zsh-defer source "$HOMEBREW_PREFIX/opt/zsh-autosuggestions/share/zsh-autosuggestions/zsh-autosuggestions.zsh"
       fi
     fi
   ;;
   "Linux")
     if [[ -f "/usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ]]; then
-      source "/usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
+      zsh-defer source "/usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
     fi
     if [[ -f "/usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh" ]]; then
-      source "/usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh"
+      zsh-defer source "/usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh"
     fi
     ;;
 esac
@@ -107,19 +131,19 @@ if command -v fzf &>/dev/null; then
   "Darwin")
     if [[ -n "$HOMEBREW_PREFIX" ]]; then
       if [[ -f "$HOMEBREW_PREFIX/opt/fzf/shell/completion.zsh" ]]; then
-        source "$HOMEBREW_PREFIX/opt/fzf/shell/completion.zsh"
+        zsh-defer source "$HOMEBREW_PREFIX/opt/fzf/shell/completion.zsh"
       fi
       if [[ -f "$HOMEBREW_PREFIX/opt/fzf/shell/key-bindings.zsh" ]]; then
-        source "$HOMEBREW_PREFIX/opt/fzf/shell/key-bindings.zsh"
+        zsh-defer source "$HOMEBREW_PREFIX/opt/fzf/shell/key-bindings.zsh"
       fi
     fi
   ;;
     "Linux")
       if [[ -f "/usr/share/fzf/completion.zsh" ]]; then
-        source "/usr/share/fzf/completion.zsh"
+        zsh-defer source "/usr/share/fzf/completion.zsh"
       fi
       if [[ -f "/usr/share/fzf/key-bindings.zsh" ]]; then
-        source "/usr/share/fzf/key-bindings.zsh"
+        zsh-defer source "/usr/share/fzf/key-bindings.zsh"
       fi
       ;;
   esac
@@ -141,3 +165,6 @@ fi
 # browser-manager: launch Firefox with Marionette enabled (no red bar in main profile).
 # macOS only — Linux uses system Firefox directly. Also defined in common/aliases Darwin block.
 
+
+# copilot() wrapper (dyld-retry + lunch mode) moved to
+# ~/.dotfiles/.config/common/aliases, sourced above via ~/.dotfiles.d/aliases.
