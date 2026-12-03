@@ -81,7 +81,12 @@ fi
 # zsh-defer: load eagerly (tiny), then defer everything else until zle is idle.
 # This makes the prompt appear instantly; plugins finish loading in the background
 # before the first keypress lands.
-source "$HOME/.zsh/zsh-defer/zsh-defer.plugin.zsh"
+# without the plugin, run the deferred commands straight away.
+if [[ -f "$HOME/.zsh/zsh-defer/zsh-defer.plugin.zsh" ]]; then
+  source "$HOME/.zsh/zsh-defer/zsh-defer.plugin.zsh"
+else
+  zsh-defer() { "$@"; }
+fi
 
 # use starship, if installed.
 # Cache the init script keyed by the binary's mtime — invalidated automatically on upgrade.
