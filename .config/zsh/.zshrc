@@ -156,15 +156,25 @@ fi
 
 # load opener image (only in interactive terminals, not programmatic shells).
 if [[ -t 1 && -z "$TMUX" ]]; then
+  # pick the image for the season (southern hemisphere). tree-v2.png is spring.
+  _tree="$HOME/tree-v2.png"
+  case "$(date +%m)" in
+    12|01|02) _season=summer ;;
+    03|04|05) _season=autumn ;;
+    06|07|08) _season=winter ;;
+    *) _season="" ;;
+  esac
+  [[ -n "$_season" && -f "${_tree:A:r}-$_season.png" ]] && _tree="${_tree:A:r}-$_season.png"
   case "$os" in
     "Linux")
-      [[ -f "$HOME/tree-v2.png" ]] && command -v wezterm &>/dev/null && wezterm imgcat "$HOME/tree-v2.png"
+      [[ -f "$_tree" ]] && command -v wezterm &>/dev/null && wezterm imgcat "$_tree"
       ;;
     "Darwin")
-      [[ -f "$HOME/tree-v2.png" ]] && command -v imgcat &>/dev/null && imgcat "$HOME/tree-v2.png"
+      [[ -f "$_tree" ]] && command -v imgcat &>/dev/null && imgcat "$_tree"
       ;;
   esac
   echo; echo
+  unset _tree _season
 fi
 
 # browser-manager: launch Firefox with Marionette enabled (no red bar in main profile).
