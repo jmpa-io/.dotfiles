@@ -128,6 +128,7 @@ configure: \
 	configure-tmux \
 	configure-vscode \
 	configure-rtk \
+	configure-claude \
 	configure-claude-agents
 
 .PHONY: setup
@@ -170,6 +171,7 @@ setup: \
 	install-ripgrep \
 	install-act \
 	setup-rtk \
+	configure-claude \
 	setup-claude-agents
 # NOTE: deno and ansible-lint are intentionally omitted here — Mason installs
 # them automatically when Neovim first opens (they're in mason.lua ensure_installed).
@@ -787,6 +789,31 @@ configure-rtk: ## Wire the rtk hook into Claude Code (global, hook-only — no R
 setup-rtk: install-rtk configure-rtk
 
 # ---------------------------------------------------------------
+# claude (shared standards + skills from jmpa-io/claude, private)
+# ---------------------------------------------------------------
+
+CLAUDE_REPO_DIR ?= $(HOME)/go/src/github.com/jmpa-io/claude
+
+.PHONY: configure-claude check-claude
+configure-claude: ## Init the shared Claude config and link its skills into ~/.claude/skills.
+	git submodule update --init .claude/config
+	@if [ ! -d "$(CLAUDE_REPO_DIR)/.git" ]; then \
+		git clone git@github.com:jmpa-io/claude.git "$(CLAUDE_REPO_DIR)"; \
+	fi
+	@mkdir -p $(HOME)/.claude/skills; \
+	for d in "$(CLAUDE_REPO_DIR)"/skills/*/; do \
+		[ -d "$$d" ] || continue; \
+		dest="$(HOME)/.claude/skills/$$(basename "$$d")"; \
+		if [ -e "$$dest" ] && [ ! -L "$$dest" ]; then echo "  $$dest exists, skipped"; \
+		else ln -sfn "$${d%/}" "$$dest" && echo "  linked $$dest"; fi; \
+	done
+
+check-claude: ## Check this machine's shell and Claude wiring.
+	@rc=0; for f in $(HOME)/.dotfiles.d/aliases $(HOME)/.dotfiles.d/ai-aliases $(HOME)/.dotfiles.d/wt .claude/CLAUDE.md; do \
+		if [ -e "$$f" ]; then echo "  ok      $$f"; else echo "  missing $$f"; rc=1; fi; \
+	done; exit $$rc
+
+# ---------------------------------------------------------------
 # claude-agents (personas, linked into $ROOT/.claude)
 # ---------------------------------------------------------------
 
@@ -913,10 +940,6 @@ test-links: ## Test link-backup/cfg-home (backups, idempotency) in a temp HOME.
 .PHONY: test-aws-keepalive
 test-aws-keepalive: ## Test aws-keepalive (stubbed aws + crontab).
 	@bash $(CURDIR)/.config/common/bin/.tests/test-aws-keepalive.sh
-
-.PHONY: test-aws-keepalive
-test-aws-keepalive: ## Test aws-keepalive (stubbed aws + crontab).
-	@bash $(PWD)/.config/common/bin/.tests/test-aws-keepalive.sh
 
 # ---------------------------------------------------------------
 # Housekeeping
