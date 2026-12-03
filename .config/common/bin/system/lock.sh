@@ -24,14 +24,16 @@ grey="#44475a"
 bg="$(mktemp --suffix=.png)"
 trap 'rm -f "$bg"' EXIT
 
-# every size is designed at 768px tall and scaled by screen height (percent).
-pct=100
+# every size is designed at 768px tall, then scaled by screen height and by
+# "zoom" (percent): lower zoom for a smaller lock screen.
+zoom=40
+pct=$zoom
 sc() { echo $(($1 * pct / 100)); }
 bgArgs=(--blur 10)
 indArgs=()
 if hash magick scrot 2>/dev/null && scrot -o "$bg" 2>/dev/null &&
   read -r w h < <(magick identify -format '%w %h\n' "$bg"); then
-  pct=$((h * 100 / 768))
+  pct=$((h * zoom / 768))
   radius=$(sc 250)
   user="${USER:-$(id -un)}"
   up="$(uptime -p 2>/dev/null | sed 's/^up //')"
