@@ -1,10 +1,9 @@
 #!/usr/bin/env zsh
-# Tests for ~/.ai-aliases — shell function behaviour.
+# Tests for .config/common/.ai-aliases — shell function behaviour.
 # Run with: zsh .config/common/bin/.tests/test-ai-aliases.sh
 
-# Prefer ~/.dotfiles.d/ai-aliases (new layout), fall back to ~/.ai-aliases (legacy).
-AI_ALIASES="${HOME}/.dotfiles.d/ai-aliases"
-[[ -f "$AI_ALIASES" ]] || AI_ALIASES="${HOME}/.ai-aliases"
+# test the repo copy, not whatever this machine has installed.
+AI_ALIASES="${0:A:h}/../../.ai-aliases"
 
 pass() { printf "\033[0;32mPASS\033[0m  %s\n" "$1"; }
 fail() {

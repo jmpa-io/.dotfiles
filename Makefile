@@ -785,6 +785,32 @@ configure-rtk: ## Wire the rtk hook into Claude Code (global, hook-only — no R
 setup-rtk: install-rtk configure-rtk
 
 # ---------------------------------------------------------------
+# AI extensions (optional: private repos, so not part of configure/setup).
+# Each one knows how to install and check itself.
+# ---------------------------------------------------------------
+
+JMPA_DIR            ?= $(HOME)/go/src/github.com/jmpa-io
+CLAUDE_AGENTS_ROOT  ?= $(HOME)/go/src/github.com
+AI_EXTENSIONS       := claude claude-agents
+
+.PHONY: configure-ai check-ai
+configure-ai: ## Clone the AI extensions if missing, install them, then check.
+	@for r in $(AI_EXTENSIONS); do \
+		[ -d "$(JMPA_DIR)/$$r/.git" ] || git clone "git@github.com:jmpa-io/$$r.git" "$(JMPA_DIR)/$$r" || exit 1; \
+		$(MAKE) -C "$(JMPA_DIR)/$$r" install ROOT="$(CLAUDE_AGENTS_ROOT)" || exit 1; \
+	done
+	git submodule update --init .claude/config
+	@$(MAKE) check-ai
+
+check-ai: ## Check the shell links, shared standards and each AI extension.
+	@rc=0; for f in $(HOME)/.dotfiles.d/aliases $(HOME)/.dotfiles.d/ai-aliases $(HOME)/.dotfiles.d/wt .claude/CLAUDE.md; do \
+		if [ -e "$$f" ]; then echo "  ok      $$f"; else echo "  missing $$f"; rc=1; fi; \
+	done; \
+	for r in $(AI_EXTENSIONS); do \
+		$(MAKE) -C "$(JMPA_DIR)/$$r" check ROOT="$(CLAUDE_AGENTS_ROOT)" || rc=1; \
+	done; exit $$rc
+
+# ---------------------------------------------------------------
 # rclone (used by obsidian-upload-to-google-drive script)
 # ---------------------------------------------------------------
 
@@ -894,10 +920,6 @@ test-links: ## Test link-backup/cfg-home (backups, idempotency) in a temp HOME.
 .PHONY: test-aws-keepalive
 test-aws-keepalive: ## Test aws-keepalive (stubbed aws + crontab).
 	@bash $(CURDIR)/.config/common/bin/.tests/test-aws-keepalive.sh
-
-.PHONY: test-aws-keepalive
-test-aws-keepalive: ## Test aws-keepalive (stubbed aws + crontab).
-	@bash $(PWD)/.config/common/bin/.tests/test-aws-keepalive.sh
 
 # ---------------------------------------------------------------
 # Housekeeping
