@@ -284,6 +284,9 @@ alias t-ls='tmux ls 2>/dev/null || echo "No tmux sessions running."'
 # like --version).
 copilot() {
   local real_copilot="${COPILOT_BIN:-$HOME/.npm-packages/bin/copilot}"
+  # Fall back to the system/PATH binary when the npm-prefix one isn't installed
+  # (e.g. Linux, where copilot comes from /usr/bin).
+  [[ -x "$real_copilot" ]] || real_copilot="$(whence -p copilot 2>/dev/null || type -P copilot 2>/dev/null)"
   local -a env_prefix=()
   [[ -f "$HOME/.auto_approve" ]] && env_prefix=(env COPILOT_ALLOW_ALL=true)
   local attempt=1 max=3 rc errfile
