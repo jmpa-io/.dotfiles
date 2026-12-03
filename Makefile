@@ -127,7 +127,8 @@ configure: \
 	configure-dotfiles-d \
 	configure-tmux \
 	configure-vscode \
-	configure-rtk
+	configure-rtk \
+	configure-claude-agents
 
 .PHONY: setup
 setup: ## Install AND configure ALL tools.
@@ -168,7 +169,8 @@ setup: \
 	install-kubectl \
 	install-ripgrep \
 	install-act \
-	setup-rtk
+	setup-rtk \
+	setup-claude-agents
 # NOTE: deno and ansible-lint are intentionally omitted here — Mason installs
 # them automatically when Neovim first opens (they're in mason.lua ensure_installed).
 # Mason's bin dir (~/.local/share/nvim/mason/bin) is on PATH via .zshenv.
@@ -783,6 +785,23 @@ configure-rtk: ## Wire the rtk hook into Claude Code (global, hook-only — no R
 	rtk init -g --hook-only --auto-patch
 
 setup-rtk: install-rtk configure-rtk
+
+# ---------------------------------------------------------------
+# claude-agents (personas, linked into $ROOT/.claude)
+# ---------------------------------------------------------------
+
+CLAUDE_AGENTS_ROOT ?= $(HOME)/go/src/github.com
+CLAUDE_AGENTS_DIR  ?= $(CLAUDE_AGENTS_ROOT)/jmpa-io/claude-agents
+
+.PHONY: configure-claude-agents setup-claude-agents
+configure-claude-agents: ## Clone jmpa-io/claude-agents (private) if missing and link it into $ROOT/.claude.
+	@if [ ! -d "$(CLAUDE_AGENTS_DIR)/.git" ]; then \
+		mkdir -p "$$(dirname "$(CLAUDE_AGENTS_DIR)")"; \
+		git clone git@github.com:jmpa-io/claude-agents.git "$(CLAUDE_AGENTS_DIR)"; \
+	fi
+	$(MAKE) -C "$(CLAUDE_AGENTS_DIR)" install ROOT="$(CLAUDE_AGENTS_ROOT)"
+
+setup-claude-agents: configure-claude-agents
 
 # ---------------------------------------------------------------
 # rclone (used by obsidian-upload-to-google-drive script)
