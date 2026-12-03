@@ -127,9 +127,7 @@ configure: \
 	configure-dotfiles-d \
 	configure-tmux \
 	configure-vscode \
-	configure-rtk \
-	configure-claude \
-	configure-claude-agents
+	configure-rtk
 
 .PHONY: setup
 setup: ## Install AND configure ALL tools.
@@ -170,9 +168,7 @@ setup: \
 	install-kubectl \
 	install-ripgrep \
 	install-act \
-	setup-rtk \
-	configure-claude \
-	setup-claude-agents
+	setup-rtk
 # NOTE: deno and ansible-lint are intentionally omitted here — Mason installs
 # them automatically when Neovim first opens (they're in mason.lua ensure_installed).
 # Mason's bin dir (~/.local/share/nvim/mason/bin) is on PATH via .zshenv.
@@ -789,46 +785,30 @@ configure-rtk: ## Wire the rtk hook into Claude Code (global, hook-only — no R
 setup-rtk: install-rtk configure-rtk
 
 # ---------------------------------------------------------------
-# claude (shared standards + skills from jmpa-io/claude, private)
+# AI extensions (optional: private repos, so not part of configure/setup).
+# Each one knows how to install and check itself.
 # ---------------------------------------------------------------
 
-CLAUDE_REPO_DIR ?= $(HOME)/go/src/github.com/jmpa-io/claude
+JMPA_DIR            ?= $(HOME)/go/src/github.com/jmpa-io
+CLAUDE_AGENTS_ROOT  ?= $(HOME)/go/src/github.com
+AI_EXTENSIONS       := claude claude-agents
 
-.PHONY: configure-claude check-claude
-configure-claude: ## Init the shared Claude config and link its skills into ~/.claude/skills.
-	git submodule update --init .claude/config
-	@if [ ! -d "$(CLAUDE_REPO_DIR)/.git" ]; then \
-		git clone git@github.com:jmpa-io/claude.git "$(CLAUDE_REPO_DIR)"; \
-	fi
-	@mkdir -p $(HOME)/.claude/skills; \
-	for d in "$(CLAUDE_REPO_DIR)"/skills/*/; do \
-		[ -d "$$d" ] || continue; \
-		dest="$(HOME)/.claude/skills/$$(basename "$$d")"; \
-		if [ -e "$$dest" ] && [ ! -L "$$dest" ]; then echo "  $$dest exists, skipped"; \
-		else ln -sfn "$${d%/}" "$$dest" && echo "  linked $$dest"; fi; \
+.PHONY: configure-ai check-ai
+configure-ai: ## Clone the AI extensions if missing, install them, then check.
+	@for r in $(AI_EXTENSIONS); do \
+		[ -d "$(JMPA_DIR)/$$r/.git" ] || git clone "git@github.com:jmpa-io/$$r.git" "$(JMPA_DIR)/$$r" || exit 1; \
+		$(MAKE) -C "$(JMPA_DIR)/$$r" install ROOT="$(CLAUDE_AGENTS_ROOT)" || exit 1; \
 	done
+	git submodule update --init .claude/config
+	@$(MAKE) check-ai
 
-check-claude: ## Check this machine's shell and Claude wiring.
+check-ai: ## Check the shell links, shared standards and each AI extension.
 	@rc=0; for f in $(HOME)/.dotfiles.d/aliases $(HOME)/.dotfiles.d/ai-aliases $(HOME)/.dotfiles.d/wt .claude/CLAUDE.md; do \
 		if [ -e "$$f" ]; then echo "  ok      $$f"; else echo "  missing $$f"; rc=1; fi; \
+	done; \
+	for r in $(AI_EXTENSIONS); do \
+		$(MAKE) -C "$(JMPA_DIR)/$$r" check ROOT="$(CLAUDE_AGENTS_ROOT)" || rc=1; \
 	done; exit $$rc
-
-# ---------------------------------------------------------------
-# claude-agents (personas, linked into $ROOT/.claude)
-# ---------------------------------------------------------------
-
-CLAUDE_AGENTS_ROOT ?= $(HOME)/go/src/github.com
-CLAUDE_AGENTS_DIR  ?= $(CLAUDE_AGENTS_ROOT)/jmpa-io/claude-agents
-
-.PHONY: configure-claude-agents setup-claude-agents
-configure-claude-agents: ## Clone jmpa-io/claude-agents (private) if missing and link it into $ROOT/.claude.
-	@if [ ! -d "$(CLAUDE_AGENTS_DIR)/.git" ]; then \
-		mkdir -p "$$(dirname "$(CLAUDE_AGENTS_DIR)")"; \
-		git clone git@github.com:jmpa-io/claude-agents.git "$(CLAUDE_AGENTS_DIR)"; \
-	fi
-	$(MAKE) -C "$(CLAUDE_AGENTS_DIR)" install ROOT="$(CLAUDE_AGENTS_ROOT)"
-
-setup-claude-agents: configure-claude-agents
 
 # ---------------------------------------------------------------
 # rclone (used by obsidian-upload-to-google-drive script)
