@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests tmux session functions defined in .config/common/aliases.
 # Verifies correct pane counts and idempotency (no extra panes on re-run).
-# Requires base-index 1 (set by configure-tmux / tmux.conf).
+# Uses its own base-index 1 config (as in tmux.conf), not this machine's.
 #
 # Runs against an isolated tmux server (-L socket), never the default one.
 # The session names used here (work-1, homelab, etc.) are the same names
@@ -11,8 +11,13 @@
 set -euo pipefail
 
 TEST_SOCKET="dotfiles-test-$$"
-tmux() { command tmux -L "$TEST_SOCKET" "$@"; }
-cleanup() { command tmux -L "$TEST_SOCKET" kill-server 2>/dev/null || true; }
+TEST_CONF="$(mktemp)"
+printf 'set -g base-index 1\nset -g pane-base-index 1\n' >"$TEST_CONF"
+tmux() { command tmux -L "$TEST_SOCKET" -f "$TEST_CONF" "$@"; }
+cleanup() {
+  command tmux -L "$TEST_SOCKET" kill-server 2>/dev/null || true
+  rm -f "$TEST_CONF"
+}
 trap cleanup EXIT
 
 pass=0
