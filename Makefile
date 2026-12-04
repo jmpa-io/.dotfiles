@@ -355,7 +355,7 @@ install-neovim: ## Install 'neovim'.
 
 configure-neovim: ## Configure 'neovim'.
 configure-neovim: .config/neovim $(HOME)/.config
-	git submodule update --init --recursive
+	git submodule update --init --recursive .config/neovim
 	ln -sfn $(CURDIR)/.config/neovim/ $(HOME)/.config/nvim
 
 setup-neovim: install-neovim configure-neovim

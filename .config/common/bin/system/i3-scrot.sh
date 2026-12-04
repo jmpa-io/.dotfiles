@@ -7,7 +7,10 @@
 # I3_SCROT_DIR. The default is your XDG pictures directory.
 
 for dep in scrot notify-send xdg-open; do
-  hash "$dep" 2>/dev/null || { echo "missing $dep" >&2; exit 1; }
+  hash "$dep" 2>/dev/null || {
+    echo "missing $dep" >&2
+    exit 1
+  }
 done
 
 conf="$HOME/.config/i3-scrot.conf"
@@ -36,6 +39,7 @@ EOF
 # scrot's clipboard handling needs xclip ($f is expanded by scrot, not by us).
 # shellcheck disable=SC2016
 clip=(-e 'xclip -selection clipboard -t image/png -i $f && rm $f')
+# shellcheck disable=SC2016  # $f is expanded later, by scrot.
 open=(-e 'xdg-open "$f" &')
 delay=()
 [[ -n "$2" ]] && delay=(-d "$2")
@@ -50,14 +54,22 @@ copied() {
 }
 
 case "$1" in
-  ""|-d|--desk)                   scrot "${delay[@]}" "${open[@]}" && saved ;;
-  -w|--window)                    scrot "${delay[@]}" -u "${open[@]}" && saved ;;
-  -s|--select)                    notify-send 'select an area for the screenshot' &
-                                  scrot -s "${open[@]}" && saved ;;
-  -dc|--desk-to-clipboard)        scrot "${delay[@]}" "${clip[@]}" && copied ;;
-  -wc|--window-to-clipboard)      scrot "${delay[@]}" -u "${clip[@]}" && copied ;;
-  -sc|--select-to-clipboard)      notify-send 'select an area for the screenshot' &
-                                  scrot -s "${clip[@]}" && copied ;;
-  -h|--help)                      usage ;;
-  *)                              echo "i3-scrot: missing or wrong argument" >&2; usage >&2; exit 2 ;;
+"" | -d | --desk) scrot "${delay[@]}" "${open[@]}" && saved ;;
+-w | --window) scrot "${delay[@]}" -u "${open[@]}" && saved ;;
+-s | --select)
+  notify-send 'select an area for the screenshot' &
+  scrot -s "${open[@]}" && saved
+  ;;
+-dc | --desk-to-clipboard) scrot "${delay[@]}" "${clip[@]}" && copied ;;
+-wc | --window-to-clipboard) scrot "${delay[@]}" -u "${clip[@]}" && copied ;;
+-sc | --select-to-clipboard)
+  notify-send 'select an area for the screenshot' &
+  scrot -s "${clip[@]}" && copied
+  ;;
+-h | --help) usage ;;
+*)
+  echo "i3-scrot: missing or wrong argument" >&2
+  usage >&2
+  exit 2
+  ;;
 esac
