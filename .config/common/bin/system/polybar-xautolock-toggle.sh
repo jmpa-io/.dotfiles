@@ -20,4 +20,3 @@ fi
 # Start xautolock.
 "$HOME/bin/system/xautolock-start.sh"
 refreshModules
-
