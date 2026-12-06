@@ -4,8 +4,9 @@ This setup was previously on Manjaro. Notes for a clean Arch install.
 
 ## 1. Before wiping
 - Commit and push this repo (including `.worktrees/` branches).
-- Run `bin/backup-secrets.sh` and store the encrypted archive off-machine.
-  Secrets (SSH/AWS/kube keys, keyrings, rclone) are deliberately **not** in git.
+- Secrets are **not** backed up and **not** in git. AWS SSM Parameter Store is
+  the only source of truth: if a secret isn't in SSM, it is treated as
+  disposable and re-created on the new machine.
 - Triage `~/Downloads`, `~/go` (rebuildable), `~/Music`, Docker volumes
   (`docker volume ls`), game saves under `~/.local/share` and `~/.config`.
 
@@ -22,7 +23,9 @@ Then enable services: `NetworkManager`, `lightdm`, `docker.socket`,
 `system/arch/REVIEW.md` lists what was dropped from the Manjaro install and why.
 
 ## 3. Restore secrets and logins
-- `gpg -d secrets-*.tar.gpg | tar -xvf - -C "$HOME"`
+- `aws sso login --profile <your-profile>`, then read secrets from SSM
+  (`aws ssm get-parameter --with-decryption --name <path>`). Never copy them
+  from an old disk or an archive.
 - `tailscale up`, re-login to NordVPN (see note below), `gh auth login`.
 - Restore the crontab: `crontab .config/crontab/crontab.txt`
 
