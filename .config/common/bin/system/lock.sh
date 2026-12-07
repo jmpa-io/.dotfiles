@@ -26,7 +26,7 @@ trap 'rm -f "$bg"' EXIT
 
 # every size is designed at 768px tall, then scaled by screen height and by
 # "zoom" (percent): lower zoom for a smaller lock screen.
-zoom=40
+zoom=70
 pct=$zoom
 sc() { echo $(($1 * pct / 100)); }
 bgArgs=(--blur 10)
@@ -101,13 +101,13 @@ i3lock \
   --time-font="FiraCode Nerd Font Propo SemBd" \
   --date-font="FiraCode Nerd Font" \
   --layout-font="FiraCode Nerd Font" \
-  --time-pos="ix:iy+$(sc 69)" \
-  --date-pos="tx:ty+$(sc 40)" \
+  --time-pos="ix:iy+$(sc 76)" \
+  --date-pos="tx:ty+$(sc 48)" \
   --verif-font="FiraCode Nerd Font" \
   --wrong-font="FiraCode Nerd Font" \
   --greeter-font="FiraCode Nerd Font" \
   --greeter-size="$(sc 120)" \
-  --greeter-pos="ix-$(sc 47):iy-$(sc 17)" \
+  --greeter-pos="ix-$(sc 47):iy-$(sc 55)" \
   --greeter-align=1 \
   --greeter-color="$green" \
   "${indArgs[@]}" \
