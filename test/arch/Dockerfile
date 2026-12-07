@@ -3,6 +3,7 @@
 # Arch is rolling, so the base tracks 'latest' by default (the tests exist to catch breakage on
 # current Arch). For a reproducible build pin it: --build-arg BASE_IMAGE=archlinux@sha256:<digest>
 ARG BASE_IMAGE=archlinux:latest
+# hadolint ignore=DL3006
 FROM ${BASE_IMAGE}
 
 # base tools + a non-root user: makepkg (AUR builds) refuses to run as root. The passwordless
