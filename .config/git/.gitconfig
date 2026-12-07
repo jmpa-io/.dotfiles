@@ -93,7 +93,7 @@
 	helper = !/usr/bin/gh auth git-credential
 [credential "https://git.lab.jmpa.io"]
 	helper = 
-	helper = /home/me/.local/bin/git-credential-gitea
+	helper = !~/.local/bin/git-credential-gitea
 [credential "https://git.jmpa.lab"]
 	helper = 
-	helper = /home/me/.local/bin/git-credential-gitea
+	helper = !~/.local/bin/git-credential-gitea
