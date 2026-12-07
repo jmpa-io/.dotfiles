@@ -1,0 +1,50 @@
+/* Auth prompt styled to match dunst (Dracula) */
+window, window.background, dialog {
+  background-color: #282a36;
+  color: #f8f8f2;
+  font-family: "FiraCode Nerd Font";
+  font-size: 10pt;
+  border: 2px solid #bd93f9;
+  border-radius: 8px;
+  box-shadow: none;
+  margin: 0;
+}
+label { color: #f8f8f2; }
+entry {
+  background-color: #1e1f29;
+  color: #f8f8f2;
+  border: 1px solid #44475a;
+  border-radius: 6px;
+  padding: 6px 8px;
+  box-shadow: none;
+  caret-color: #f8f8f2;
+}
+entry:focus { border-color: #bd93f9; }
+selection, entry selection { background-color: #bd93f9; color: #282a36; }
+button {
+  background-image: none;
+  background-color: #44475a;
+  color: #f8f8f2;
+  border: 1px solid #44475a;
+  border-radius: 6px;
+  padding: 6px 14px;
+  box-shadow: none;
+  text-shadow: none;
+}
+button:hover { background-color: #565a72; }
+button:focus { border-color: #bd93f9; }
+button.suggested-action {
+  background-color: #bd93f9;
+  border-color: #bd93f9;
+  color: #282a36;
+}
+
+/* spacing */
+window, dialog { padding: 10px 12px; }
+label { margin: 2px 0; }
+entry { min-height: 28px; margin: 6px 0; }
+button { min-height: 28px; margin: 0 2px; }
+expander { margin: 6px 0; }
+
+/* larger window */
+window, dialog { min-width: 680px; min-height: 240px; font-size: 10pt; }

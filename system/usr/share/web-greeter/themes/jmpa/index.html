@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>jmpa</title>
+  <style>
+    :root {
+      --bg: #282a36;
+      --bg-dark: #1e1f29;
+      --line: #44475a;
+      --fg: #f8f8f2;
+      --muted: #6272a4;
+      --purple: #bd93f9;
+      --purple-hi: #caa9fa;
+      --red: #ff5555;
+      --green: #50fa7b;
+      --yellow: #f1fa8c;
+    }
+    /* Same icon font as the polybar (Font Awesome 6 Free Solid), bundled with the theme */
+    @font-face {
+      font-family: "FA6";
+      src: url("assets/fa-solid-900.otf") format("opentype");
+      font-weight: 900;
+    }
+    .ic, #eye, #unlock .ic, #name .ic, .lead { font-family: "FA6", "FiraCode Nerd Font", sans-serif; font-weight: 900; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: clamp(12px, 1.9vmin, 20px); }  /* scales with the screen */
+    html, body { height: 100%; }
+    body {
+      font-family: "FiraCode Nerd Font", "FiraCode Nerd Font Mono", monospace;
+      color: var(--fg);
+      background: #282a36 url("assets/wallpaper.jpeg") center / cover no-repeat;
+      overflow: hidden;
+      transition: opacity 0.8s ease;
+    }
+    body.leaving { opacity: 0; }
+    .ic { color: var(--purple); margin-right: 0.5em; }
+
+    /* top bar: same palette as polybar / notifications */
+    #bar {
+      position: fixed; top: 0; left: 0; right: 0;
+      height: clamp(26px, 1.6rem, 32px);               /* polybar: height = 32 */
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0 0.9rem;
+      background: #282a36;                             /* polybar: background */
+      font-size: clamp(11px, 0.65rem, 14px);           /* polybar: small FiraCode */
+    }
+    #bar .right { display: flex; align-items: center; }
+    #bar .sep { color: #6272a5; margin: 0 0.9em; }     /* polybar: separator = "|" */
+    #bar .ic { margin-right: 0.6em; }
+
+    /* login card: solid Dracula box like the dunst notifications */
+    #card {
+      position: fixed; top: 52%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(34rem, 92vw);
+      padding: 1.8rem 2.2rem 1.5rem;
+      display: flex; flex-direction: column; align-items: center; gap: 0.9rem;
+      background: rgba(40, 42, 54, 0.94);
+      border: 2px solid var(--purple);
+      border-radius: 10px;
+      box-shadow: 0 1.2rem 3.5rem rgba(0, 0, 0, 0.55);
+    }
+    #card.shake { animation: shake 0.35s; }
+    @keyframes shake {
+      20%, 60% { transform: translate(calc(-50% - 8px), -50%); }
+      40%, 80% { transform: translate(calc(-50% + 8px), -50%); }
+    }
+    #face {
+      width: 10rem; height: 10rem; border-radius: 50%;
+      border: 3px solid var(--purple);
+      object-fit: cover; background: var(--bg-dark);
+      box-shadow: 0 0 0 4px rgba(189, 147, 249, 0.25);
+    }
+    #name { font-size: 1.3rem; }
+    #name .ic { margin-right: 0.4em; }
+    #greet { color: var(--muted); font-size: 0.85rem; margin-top: -0.4rem; }
+    form { width: 100%; display: flex; flex-direction: column; gap: 0.7rem; }
+    .field { position: relative; }
+    .field .lead {
+      position: absolute; left: 0.9rem; top: 50%; transform: translateY(-50%);
+      color: var(--muted); pointer-events: none;
+    }
+    .field:focus-within .lead { color: var(--purple); }
+    input {
+      width: 100%; padding: 0.75rem 2.6rem 0.75rem 2.6rem;
+      font: inherit; color: var(--fg);
+      background: var(--bg-dark);
+      border: 1px solid var(--line); border-radius: 8px;
+      outline: none;
+    }
+    input:focus { border-color: var(--purple); }
+    input::placeholder { color: var(--muted); }
+    #eye {
+      position: absolute; right: 0.5rem; top: 50%; transform: translateY(-50%);
+      background: none; border: none; color: var(--muted); padding: 0.4rem 0.5rem;
+    }
+    #eye:hover { color: var(--purple); }
+    button { font: inherit; cursor: pointer; }
+    #unlock {
+      padding: 0.75rem 1rem;
+      background: var(--purple); color: var(--bg);
+      border: 1px solid var(--purple); border-radius: 8px;
+    }
+    #unlock .ic { color: var(--bg); }
+    #unlock:hover { background: var(--purple-hi); }
+    #unlock:disabled { opacity: 0.6; cursor: default; }
+    #msg { min-height: 1.3em; font-size: 0.9rem; text-align: center; }
+    #msg.err { color: var(--red); }
+    #msg.warn { color: var(--yellow); }
+    #msg.ok { color: var(--green); }
+
+    /* power buttons */
+    #power { position: fixed; right: 1.4rem; bottom: 1.4rem; display: flex; gap: 0.6rem; }
+    #power button {
+      padding: 0.6rem 0.9rem;
+      background: rgba(40, 42, 54, 0.92); color: var(--fg);
+      border: 1px solid var(--line); border-radius: 8px;
+    }
+    #power button .ic { margin-right: 0.4em; }
+    #power button:hover { border-color: var(--purple); }
+    #power button.danger:hover { border-color: var(--red); }
+    #power button.danger:hover .ic { color: var(--red); }
+  </style>
+</head>
+<body>
+  <div id="bar">
+    <span><span class="ic">&#xf109;</span><span id="host"></span></span>
+    <span class="right">
+      <span><span class="ic">&#xf017;</span><span id="date"></span> <span id="time"></span></span>
+      <span class="sep">|</span>
+      <span><span class="ic">&#xf11c;</span>au</span>
+    </span>
+  </div>
+
+  <div id="card">
+    <img id="face" src="assets/face.png" alt="" />
+    <div id="name"><span class="ic">&#xf007;</span><span id="uname"></span></div>
+    <div id="greet" id="greet">Welcome back</div>
+    <form id="form" autocomplete="off">
+      <div class="field">
+        <span class="lead">&#xf023;</span>
+        <input id="password" type="password" placeholder="Password" autofocus />
+        <button id="eye" type="button" title="Show password">&#xf06e;</button>
+      </div>
+      <button id="unlock" type="submit"><span class="ic">&#xf09c;</span>Unlock</button>
+    </form>
+    <div id="msg"></div>
+  </div>
+
+  <div id="power">
+    <button id="suspend" type="button"><span class="ic">&#xf186;</span>Sleep</button>
+    <button id="restart" type="button" class="danger"><span class="ic">&#xf021;</span>Restart</button>
+    <button id="shutdown" type="button" class="danger"><span class="ic">&#xf011;</span>Shut down</button>
+  </div>
+
+  <script>
+    (function () {
+      var lightdm = window.lightdm;
+      var card = document.getElementById("card");
+      var pw = document.getElementById("password");
+      var unlock = document.getElementById("unlock");
+      var msg = document.getElementById("msg");
+      var password = "";
+      var username = "";
+
+      // icon is a Font Awesome codepoint, shown before the text
+      function say(text, cls, icon) {
+        msg.innerHTML = "";
+        if (icon) { var i = document.createElement("span"); i.className = "ic"; i.style.color = "inherit"; i.textContent = icon; msg.appendChild(i); }
+        msg.appendChild(document.createTextNode(text));
+        msg.className = cls || "";
+      }
+
+      // hostname: from lightdm if it provides one, else this machine's name
+      document.getElementById("host").textContent = (lightdm && lightdm.hostname) || "jmpa";
+      // same formats as the polybar date module: %Y-%m-%d  %I:%M %p
+      function tick() {
+        var d = new Date();
+        document.getElementById("date").textContent = d.toLocaleDateString("en-CA");
+        document.getElementById("time").textContent =
+          d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true });
+      }
+      tick(); setInterval(tick, 10000);
+
+      // show / hide password
+      var eye = document.getElementById("eye");
+      eye.addEventListener("click", function () {
+        var show = pw.type === "password";
+        pw.type = show ? "text" : "password";
+        eye.innerHTML = show ? "&#xf070;" : "&#xf06e;";
+        pw.focus();
+      });
+
+      // caps lock warning
+      pw.addEventListener("keyup", function (e) {
+        if (e.getModifierState && e.getModifierState("CapsLock")) say(" Caps Lock is on", "warn", "");
+        else if (msg.className === "warn") say("");
+      });
+
+      if (!lightdm) { document.getElementById("uname").textContent = "me"; return; }
+
+      var user = lightdm.users[0];
+      username = user ? user.username : "";
+      document.getElementById("uname").textContent = user ? (user.display_name || user.username) : "";
+
+      function setBusy(b) { pw.disabled = b; unlock.disabled = b; }
+
+      document.getElementById("form").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        if (!pw.value) return;
+        password = pw.value;
+        say("");
+        setBusy(true);
+        lightdm.authenticate(username);
+      });
+
+      lightdm.show_prompt.connect(function (_text, type) {
+        if (type === 0) lightdm.respond(username);   // username prompt
+        else lightdm.respond(password);              // password prompt
+      });
+
+      lightdm.authentication_complete.connect(function () {
+        if (lightdm.is_authenticated) {
+          say(" Welcome back", "ok", "");
+          document.body.classList.add("leaving");
+          setTimeout(function () { lightdm.start_session(lightdm.default_session); }, 800);
+        } else {
+          lightdm.cancel_authentication();
+          say(" Incorrect password", "err", "");
+          card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
+          pw.value = ""; password = "";
+          setBusy(false); pw.focus();
+        }
+      });
+
+      function can(name) { return !(lightdm["can_" + name] === false); }
+      var sus = document.getElementById("suspend");
+      var res = document.getElementById("restart");
+      var shu = document.getElementById("shutdown");
+      if (!can("suspend")) sus.style.display = "none";
+      if (!can("restart")) res.style.display = "none";
+      if (!can("shutdown")) shu.style.display = "none";
+      sus.addEventListener("click", function () { lightdm.suspend(); });
+      res.addEventListener("click", function () { lightdm.restart(); });
+      shu.addEventListener("click", function () { lightdm.shutdown(); });
+      pw.focus();
+    })();
+  </script>
+</body>
+</html>
