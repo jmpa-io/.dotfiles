@@ -27,3 +27,10 @@ fi
 if [ -x "$tpm/bin/install_plugins" ]; then
   TMUX_PLUGIN_MANAGER_PATH="$HOME/.config/tmux/plugins/" "$tpm/bin/install_plugins" >/dev/null 2>&1 || echo "tmux plugin install skipped"
 fi
+
+# The dracula theme looks for a script named exactly "time_custom" (no .sh) and prints "time_custom not found!" in the
+# status bar without it. Point it at our time.sh. Only when the plugin installed, so we never create its folder ourselves.
+dracula_scripts="$HOME/.config/tmux/plugins/tmux/scripts"
+if [ -d "$dracula_scripts" ]; then
+  link "$repo/.config/tmux/time.sh" "$dracula_scripts/time_custom"
+fi
