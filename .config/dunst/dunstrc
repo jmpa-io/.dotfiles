@@ -83,3 +83,11 @@
     summary = "Tile *"
     timeout = 2
     format = "%s"
+
+# every notification gets an image: these apply when the sender gives none.
+[fallback-icon]
+    default_icon = dialog-information
+
+[fallback-icon-critical]
+    msg_urgency = critical
+    default_icon = dialog-warning

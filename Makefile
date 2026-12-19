@@ -12,7 +12,7 @@ PKG_LINUX   = sudo pacman -S --needed --noconfirm
 
 # i3 desktop packages (Arch and Manjaro). Manjaro's 'manjaro-i3-settings' used
 # to pull i3, picom, dunst etc. in implicitly; list them so plain Arch gets them.
-DESKTOP_PKGS = i3-wm picom dunst dmenu polybar rofi scrot xclip xorg-xrdb \
+DESKTOP_PKGS = i3-wm picom dunst dmenu polybar rofi scrot xclip xorg-xrdb xorg-xinput libnotify \
 	xdg-user-dirs lightdm lightdm-slick-greeter \
 	volumeicon pavucontrol arandr polkit-gnome pcmanfm udiskie ranger btop pulseaudio xorg-xrandr \
 	ttf-firacode-nerd noto-fonts-emoji adwaita-cursors papirus-icon-theme
@@ -811,7 +811,7 @@ check-ai: ## Check the shell links, shared standards and each AI extension.
 	done; exit $$rc
 
 # ---------------------------------------------------------------
-# rclone (used by obsidian-upload-to-google-drive script)
+# rclone
 # ---------------------------------------------------------------
 
 .PHONY: install-rclone

@@ -255,7 +255,7 @@ RTK is installed separately from this repo. Install it using the upstream instru
 | [jq](https://jqlang.github.io/jq/) | JSON processing |
 | [curl](https://curl.se) | HTTP downloads in Makefile installers |
 | [ripgrep](https://github.com/BurntSushi/ripgrep) (`rg`) | Fast file search — used by Telescope |
-| [rclone](https://rclone.org) | Syncs Obsidian vault to Google Drive |
+| [rclone](https://rclone.org) | Syncs files with Google Drive |
 | [act](https://github.com/nektos/act) | Runs GitHub Actions locally in Docker |
 | [imgcat](https://iterm2.com/documentation-images.html) | Displays images inline in iTerm2 |
 | [shellcheck](https://www.shellcheck.net) | Shell linting (CI + Mason) |
@@ -357,7 +357,6 @@ Installed to `~/bin/` via `make configure-common`. Scripts live in `.config/comm
 | `aws-ssm-list-parameters-by-name` | Lists all SSM parameter names in the authed account with pagination |
 | `github-actions-clear-workflow-runs` | Bulk-deletes all workflow runs for a given `org/repo` (token from SSM) |
 | `github-list-repository-topics` | Lists topics for a given `org/repo` via GitHub API |
-| `obsidian-upload-to-google-drive` | Rsyncs Obsidian vault to Google Drive via rclone |
 | `tailscale-list-dns-nameservers` | Fetches Tailscale DNS nameservers via API (token from SSM) |
 
 ### Linux only (`system/`)

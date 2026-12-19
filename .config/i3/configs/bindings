@@ -49,13 +49,26 @@ bindsym $mod+$smod+F3     exec $wm_terminal -e $wm_file_browser_tui
 bindsym $mod+$smod+F4     exec $wm_terminal -e $wm_system_info_tui
 
 # brightness.
-bindsym XF86MonBrightnessUp   exec --no-startup-id brightnessctl set +5%
-bindsym XF86MonBrightnessDown exec --no-startup-id brightnessctl set 5%-
+bindsym XF86MonBrightnessUp      exec --no-startup-id $HOME/bin/system/brightness.sh screen up
+bindsym XF86MonBrightnessDown    exec --no-startup-id $HOME/bin/system/brightness.sh screen down
+bindsym XF86KbdBrightnessUp      exec --no-startup-id $HOME/bin/system/brightness.sh keyboard up
+bindsym XF86KbdBrightnessDown    exec --no-startup-id $HOME/bin/system/brightness.sh keyboard down
+# screen off (any key wakes it). --release, so letting go of the key does not wake it again.
+bindsym --release XF86ScreenSaver  exec --no-startup-id $HOME/bin/system/screen-off.sh
+bindsym --release XF86DisplayOff   exec --no-startup-id $HOME/bin/system/screen-off.sh
+# touchpad off/on. $mod+F9 is there in case the laptop key does not reach X.
+bindsym XF86TouchpadToggle exec --no-startup-id $HOME/bin/system/touchpad-toggle.sh
+bindsym $mod+F9            exec --no-startup-id $HOME/bin/system/touchpad-toggle.sh
+# airplane mode: popup only, the kernel switches the radios.
+bindsym --release XF86RFKill exec --no-startup-id $HOME/bin/system/airplane-status.sh
+# second screen or projector. Some ASUS laptops send $mod+p for the display key.
+bindsym --release XF86Display  exec --no-startup-id $HOME/bin/system/display-mode.sh
+bindsym --release $mod+p       exec --no-startup-id $HOME/bin/system/display-mode.sh
 
 # volume.
-bindsym XF86AudioRaiseVolume exec --no-startup-id pactl set-sink-volume @DEFAULT_SINK@ +5%
-bindsym XF86AudioLowerVolume exec --no-startup-id pactl set-sink-volume @DEFAULT_SINK@ -5%
-bindsym XF86AudioMute        exec --no-startup-id pactl set-sink-mute @DEFAULT_SINK@ toggle
+bindsym XF86AudioRaiseVolume exec --no-startup-id $HOME/bin/system/polybar-volume.sh up
+bindsym XF86AudioLowerVolume exec --no-startup-id $HOME/bin/system/polybar-volume.sh down
+bindsym XF86AudioMute        exec --no-startup-id $HOME/bin/system/polybar-volume.sh mute
 
 # F5 - media player.
 bindsym $mod+F5           exec $wm_media_player_gui
