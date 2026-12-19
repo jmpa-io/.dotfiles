@@ -811,7 +811,7 @@ check-ai: ## Check the shell links, shared standards and each AI extension.
 	done; exit $$rc
 
 # ---------------------------------------------------------------
-# rclone (used by obsidian-upload-to-google-drive script)
+# rclone
 # ---------------------------------------------------------------
 
 .PHONY: install-rclone
