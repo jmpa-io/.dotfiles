@@ -17,7 +17,7 @@ if [[ "${#missing[@]}" -gt 0 ]]; then
 fi
 
 # check vault.
-vault="$HOME/obsidian/My vault./"
+vault="$HOME/data/obsidian/My vault./"
 [[ -d "$vault" ]] ||
   die "missing $vault"
 

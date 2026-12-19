@@ -1,6 +1,6 @@
 # Rebuilding from scratch (Arch Linux)
 
-This setup was previously on Manjaro. Notes for a clean Arch install.
+The current machine runs Manjaro. These are notes for moving to a clean Arch install.
 
 ## 1. Before wiping
 - Commit and push this repo (including `.worktrees/` branches).
@@ -26,6 +26,9 @@ Then enable services: `NetworkManager`, `lightdm`, `docker.socket`,
 - `aws sso login --profile <your-profile>`, then read secrets from SSM
   (`aws ssm get-parameter --with-decryption --name <path>`). Never copy them
   from an old disk or an archive.
+- SSH keys (`/homelab/ssh/private-key` is `homelab_k3s`,
+  `/homelab/vps/admin-ssh-private-key` is `vps_ed25519`):
+  `(umask 077; aws ssm get-parameter --with-decryption --name <path> --query Parameter.Value --output text > ~/.ssh/<file>)`
 - `tailscale up`, re-login to NordVPN (see note below), `gh auth login`.
 - Restore the crontab: `crontab .config/crontab/crontab.txt`
 
