@@ -61,6 +61,8 @@ chmod +x "$tmp"/stubs/*
 export PATH="$tmp/stubs:$PATH"
 export AWS_KEEPALIVE_LOG="$tmp/keepalive.log"
 export AWS_KEEPALIVE_PROFILE=testprofile
+# an empty HOME, so the real SSO cache cannot add an expiry warning to the notification counts.
+export HOME="$tmp/empty-home"
 unset AWS_PROFILE
 kp() { bash "$script" "$@"; }
 
