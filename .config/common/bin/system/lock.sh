@@ -34,7 +34,7 @@ indArgs=()
 if hash magick scrot 2>/dev/null && scrot -o "$bg" 2>/dev/null &&
   read -r w h < <(magick identify -format '%w %h\n' "$bg"); then
   pct=$((h * zoom / 768))
-  radius=$(sc 250)
+  radius=$(sc 200)
   user="${USER:-$(id -un)}"
   up="$(uptime -p 2>/dev/null | sed 's/^up //')"
   font=FiraCode-Nerd-Font-Reg fs=$(sc 18) rowH=$(sc 27) titleH=$(sc 26) pad=$(sc 18)
@@ -45,9 +45,9 @@ if hash magick scrot 2>/dev/null && scrot -o "$bg" 2>/dev/null &&
   longest=$(printf '%s\n' "$user@${HOSTNAME%%.*}" "$(date '+%H:%M')" "$up" | awk '{ if (length($0) > m) m = length($0) } END { print m }')
   boxW=$((pad * 2 + keyW + charW * longest)) boxH=$((titleH + $(sc 12) + rowH * 3 + $(sc 4)))
   # lift the ring so ring + info panel are centred on screen as one group.
-  lift=$((boxH / 2 + $(sc 15)))
+  lift=$((boxH / 2 + $(sc 12)))
   cx=$((w / 2)) cy=$((h / 2 - lift))
-  boxX=$((cx - boxW / 2)) boxTop=$((cy + radius + $(sc 39))) tx=$((cx - boxW / 2 + pad))
+  boxX=$((cx - boxW / 2)) boxTop=$((cy + radius + $(sc 24))) tx=$((cx - boxW / 2 + pad))
   rowsTop=$((boxTop + titleH + $(sc 12)))
   # no -gravity: -annotate then positions by baseline, so mixed glyph heights line up.
   row() { # key value index
@@ -96,28 +96,28 @@ i3lock \
   --pass-screen-keys \
   --pass-volume-keys \
   --pass-power-keys \
-  --radius="$(sc 250)" \
-  --ring-width="$(sc 20)" \
+  --radius="$(sc 200)" \
+  --ring-width="$(sc 16)" \
   --time-font="FiraCode Nerd Font Propo SemBd" \
   --date-font="FiraCode Nerd Font" \
   --layout-font="FiraCode Nerd Font" \
-  --time-pos="ix:iy+$(sc 76)" \
-  --date-pos="tx:ty+$(sc 48)" \
+  --time-pos="ix:iy+$(sc 52)" \
+  --date-pos="tx:ty+$(sc 37)" \
   --verif-font="FiraCode Nerd Font" \
   --wrong-font="FiraCode Nerd Font" \
   --greeter-font="FiraCode Nerd Font" \
-  --greeter-size="$(sc 120)" \
-  --greeter-pos="ix-$(sc 47):iy-$(sc 55)" \
+  --greeter-size="$(sc 84)" \
+  --greeter-pos="ix-$(sc 34):iy-$(sc 27)" \
   --greeter-align=1 \
   --greeter-color="$green" \
   "${indArgs[@]}" \
-  --time-size="$(sc 64)" \
-  --date-size="$(sc 22)" \
-  --verif-pos="ix:iy+$(sc 90)" \
-  --wrong-pos="ix:iy+$(sc 90)" \
-  --status-pos="ix:iy+$(sc 90)" \
-  --verif-size="$(sc 28)" \
-  --wrong-size="$(sc 24)" \
+  --time-size="$(sc 58)" \
+  --date-size="$(sc 19)" \
+  --verif-pos="ix:iy+$(sc 132)" \
+  --wrong-pos="ix:iy+$(sc 132)" \
+  --status-pos="ix:iy+$(sc 132)" \
+  --verif-size="$(sc 22)" \
+  --wrong-size="$(sc 22)" \
   \
   --greeter-text="" \
   --verif-text="Checking..." \

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # This script is the volume module for polybar: one module that shows the volume, mutes, and
-# changes the volume. It replaces the separate alsa/mute modules.
+# changes the volume. It replaces the separate alsa/mute modules. Every change also shows a
+# notification with a level bar; the i3 volume keys call this script for that reason.
 #
 #   status [--mini]  print the module for polybar, again whenever the volume or mute state changes
 #                    (mini: icon and percentage; full: icon, slider and percentage)
@@ -54,6 +55,17 @@ render() {
   echo "${a} ${icon} %{A}%{A}%{A}${b} ${bar}%{F-} ${vol}% %{A}%{A}%{A}"
 }
 
+# notify shows the new level; the stack tag makes each popup replace the last one.
+notify() {
+  local v text icon=audio-volume-high
+  v=$(volume)
+  [[ -z "$v" ]] && return 0
+  text="Volume ${v}%"
+  if muted; then text="Muted" icon=audio-volume-muted; fi
+  notify-send -a volume -i "$icon" -t 2000 -h "int:value:$v" \
+    -h string:x-dunst-stack-tag:volume "$text"
+}
+
 change() {
   local v target
   v=$(volume)
@@ -62,6 +74,7 @@ change() {
   ((target > 100)) && target=100
   ((target < 0)) && target=0
   "$pactl" set-sink-volume "$sink" "${target}%"
+  notify
 }
 
 case "${1:-}" in
@@ -74,7 +87,10 @@ status)
   ;;
 once) render "$([[ "${2:-}" == --mini ]] && echo 1 || echo 0)" ;; # one line, for testing.
 up | down) change "$1" ;;
-mute) "$pactl" set-sink-mute "$sink" toggle ;;
+mute)
+  "$pactl" set-sink-mute "$sink" toggle
+  notify
+  ;;
 mic) "$pactl" set-source-mute "$source" toggle ;;
 outputs)
   choice=$("$pactl" list short sinks | awk '{ print $2 }' | "$rofi" -dmenu -i -p "Output" -no-custom) || exit 0
