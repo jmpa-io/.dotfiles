@@ -36,34 +36,33 @@ Destination: $scrot_dir (set in $conf).
 EOF
 }
 
+# a copy of the last screenshot, shown as the image in the notification.
+thumb="${XDG_RUNTIME_DIR:-/tmp}/i3-scrot-last.png"
+
 # scrot's clipboard handling needs xclip ($f is expanded by scrot, not by us).
-# shellcheck disable=SC2016
-clip=(-e 'xclip -selection clipboard -t image/png -i $f && rm $f')
-# shellcheck disable=SC2016  # $f is expanded later, by scrot.
-open=(-e 'xdg-open "$f" &')
+clip=(-e "xclip -selection clipboard -t image/png -i \$f && mv \$f '$thumb'")
+open=(-e "cp \$f '$thumb'; xdg-open \$f &")
 delay=()
 [[ -n "$2" ]] && delay=(-d "$2")
 
-saved() {
+notify() { # title body
   sleep 1
-  notify-send "screenshot has been saved in $scrot_dir"
+  notify-send -a screenshot -i "$thumb" -h string:x-dunst-stack-tag:screenshot "$1" "$2"
 }
-copied() {
-  sleep 1
-  notify-send "screenshot has been copied to clipboard"
-}
-
+saved() { notify "Screenshot saved" "in $scrot_dir"; }
+copied() { notify "Screenshot copied" "to the clipboard"; }
+selecting() { notify-send -a screenshot -i applets-screenshooter -h string:x-dunst-stack-tag:screenshot "Select an area" "for the screenshot"; }
 case "$1" in
 "" | -d | --desk) scrot "${delay[@]}" "${open[@]}" && saved ;;
 -w | --window) scrot "${delay[@]}" -u "${open[@]}" && saved ;;
 -s | --select)
-  notify-send 'select an area for the screenshot' &
+  selecting &
   scrot -s "${open[@]}" && saved
   ;;
 -dc | --desk-to-clipboard) scrot "${delay[@]}" "${clip[@]}" && copied ;;
 -wc | --window-to-clipboard) scrot "${delay[@]}" -u "${clip[@]}" && copied ;;
 -sc | --select-to-clipboard)
-  notify-send 'select an area for the screenshot' &
+  selecting &
   scrot -s "${clip[@]}" && copied
   ;;
 -h | --help) usage ;;
