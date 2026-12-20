@@ -1,0 +1,9 @@
+/* Dracula power menu */
+* { background-color: transparent; text-color: #f8f8f2; font: "FiraCode Nerd Font 9"; }
+window { width: 550px; location: center; background-color: #282a36; border: 1px; border-color: #bd93f9; border-radius: 10px; padding: 14px; }
+mainbox { children: [ listview ]; }
+listview { columns: 4; lines: 1; spacing: 24px; fixed-height: true; scrollbar: false; }
+element { orientation: vertical; spacing: 12px; padding: 20px 4px; border: 1px; border-color: #44475a; border-radius: 7px; cursor: pointer; }
+element selected { background-color: #44475a; border-color: #bd93f9; }
+element-icon { size: 40px; horizontal-align: 0.5; background-color: transparent; }
+element-text { horizontal-align: 0.5; text-color: inherit; background-color: transparent; }
