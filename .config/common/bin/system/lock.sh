@@ -29,6 +29,9 @@ trap 'rm -f "$bg"' EXIT
 zoom=70
 pct=$zoom
 sc() { echo $(($1 * pct / 100)); }
+# the ring and everything in it, shrunk to the width of the info box.
+ring=100
+rs() { echo $(($(sc "$1") * ring / 100)); }
 bgArgs=(--blur 10)
 indArgs=()
 if hash magick scrot 2>/dev/null && scrot -o "$bg" 2>/dev/null &&
@@ -38,7 +41,6 @@ if hash magick scrot 2>/dev/null && scrot -o "$bg" 2>/dev/null &&
   [[ "$(xrandr --listmonitors 2>/dev/null)" =~ 0:[^$'\n']*\ ([0-9]+)/[0-9]+x([0-9]+)/[0-9]+\+([0-9]+)\+([0-9]+) ]] &&
     mw=${BASH_REMATCH[1]} mh=${BASH_REMATCH[2]} mx=${BASH_REMATCH[3]} my=${BASH_REMATCH[4]}
   pct=$((mh * zoom / 768))
-  radius=$(sc 200)
   user="${USER:-$(id -un)}"
   up="$(uptime -p 2>/dev/null | sed 's/^up //')"
   font=FiraCode-Nerd-Font-Reg fs=$(sc 18) rowH=$(sc 27) titleH=$(sc 26) pad=$(sc 18)
@@ -48,6 +50,8 @@ if hash magick scrot 2>/dev/null && scrot -o "$bg" 2>/dev/null &&
   keyW=$((charW * 8))
   longest=$(printf '%s\n' "$user@${HOSTNAME%%.*}" "$(date '+%H:%M')" "$up" | awk '{ if (length($0) > m) m = length($0) } END { print m }')
   boxW=$((pad * 2 + keyW + charW * longest)) boxH=$((titleH + $(sc 12) + rowH * 3 + $(sc 4)))
+  ring=$((boxW * 100 / (2 * $(sc 200) + $(sc 16))))
+  radius=$(rs 200)
   # lift the ring so ring + info panel are centred on screen as one group.
   lift=$((boxH / 2 + $(sc 12)))
   cx=$((mx + mw / 2)) cy=$((my + mh / 2 - lift))
@@ -80,7 +84,7 @@ fi
 attemptsArgs=()
 if grep -aq -- attempts-text "$(command -v i3lock)"; then
   max=$(sed -nE 's/^[[:space:]]*deny[[:space:]]*=[[:space:]]*([0-9]+).*/\1/p' /etc/security/faillock.conf 2>/dev/null | tail -1)
-  attemptsArgs=(--attempts-text="%d/${max:-6}" --attempts-size="$(sc 30)")
+  attemptsArgs=(--attempts-text="%d/${max:-6}" --attempts-size="$(rs 30)")
 fi
 
 # lock screen.
@@ -100,28 +104,28 @@ i3lock \
   --pass-screen-keys \
   --pass-volume-keys \
   --pass-power-keys \
-  --radius="$(sc 200)" \
-  --ring-width="$(sc 16)" \
+  --radius="$(rs 200)" \
+  --ring-width="$(rs 16)" \
   --time-font="FiraCode Nerd Font Propo SemBd" \
   --date-font="FiraCode Nerd Font" \
   --layout-font="FiraCode Nerd Font" \
-  --time-pos="ix:iy+$(sc 52)" \
-  --date-pos="tx:ty+$(sc 37)" \
+  --time-pos="ix:iy+$(rs 52)" \
+  --date-pos="tx:ty+$(rs 37)" \
   --verif-font="FiraCode Nerd Font" \
   --wrong-font="FiraCode Nerd Font" \
   --greeter-font="FiraCode Nerd Font" \
-  --greeter-size="$(sc 84)" \
-  --greeter-pos="ix-$(sc 34):iy-$(sc 27)" \
+  --greeter-size="$(rs 84)" \
+  --greeter-pos="ix-$(rs 34):iy-$(rs 27)" \
   --greeter-align=1 \
   --greeter-color="$green" \
   "${indArgs[@]}" \
-  --time-size="$(sc 58)" \
-  --date-size="$(sc 19)" \
-  --verif-pos="ix:iy+$(sc 132)" \
-  --wrong-pos="ix:iy+$(sc 132)" \
-  --status-pos="ix:iy+$(sc 132)" \
-  --verif-size="$(sc 22)" \
-  --wrong-size="$(sc 22)" \
+  --time-size="$(rs 58)" \
+  --date-size="$(rs 19)" \
+  --verif-pos="ix:iy+$(rs 132)" \
+  --wrong-pos="ix:iy+$(rs 132)" \
+  --status-pos="ix:iy+$(rs 132)" \
+  --verif-size="$(rs 22)" \
+  --wrong-size="$(rs 22)" \
   \
   --greeter-text="" \
   --verif-text="Checking..." \
