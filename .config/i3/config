@@ -121,3 +121,7 @@ assign [class=$wm_browser] $ws2
 assign [class=$wm_file_browser_gui] $ws3
 assign [class=$wm_media_player_gui] $ws5
 
+
+# Power button: stop logind powering off, show a menu instead
+exec --no-startup-id systemd-inhibit --what=handle-power-key --who=i3 --why="i3 power menu" --mode=block sleep infinity
+bindsym XF86PowerOff exec --no-startup-id ~/.i3/power-menu.sh
