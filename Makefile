@@ -12,7 +12,7 @@ PKG_LINUX   = sudo pacman -S --needed --noconfirm
 
 # i3 desktop packages (Arch and Manjaro). Manjaro's 'manjaro-i3-settings' used
 # to pull i3, picom, dunst etc. in implicitly; list them so plain Arch gets them.
-DESKTOP_PKGS = i3-wm picom dunst dmenu polybar rofi scrot xclip xorg-xrdb xorg-xinput libnotify \
+DESKTOP_PKGS = i3-wm picom dunst dmenu polybar rofi scrot xclip xorg-xrdb xorg-xinput libnotify brightnessctl imagemagick python xdg-utils \
 	xdg-user-dirs lightdm lightdm-slick-greeter \
 	volumeicon pavucontrol arandr polkit-gnome pcmanfm udiskie ranger btop pulseaudio xorg-xrandr \
 	ttf-firacode-nerd noto-fonts-emoji adwaita-cursors papirus-icon-theme
@@ -620,7 +620,7 @@ configure-bin: ## Link the repo's scripts into ~/bin by their .sh names (if ~/bi
 	@if [ -e $(HOME)/bin ] || [ -L $(HOME)/bin ]; then \
 		echo "  ~/bin already exists — leaving it alone"; \
 	else \
-		for f in $$(find $(CURDIR)/.config/common/bin -type f -name "*.sh" ! -path "*/.tests/*"); do \
+		for f in $$(find $(CURDIR)/.config/common/bin -type f \( -name "*.sh" -o -name "*.py" \) ! -path "*/.tests/*"); do \
 			rel=$${f#$(CURDIR)/.config/common/bin/}; \
 			mkdir -p "$(HOME)/bin/$$(dirname $$rel)"; \
 			ln -s "$$f" "$(HOME)/bin/$$rel"; \
@@ -845,7 +845,7 @@ configure-common: .config/common
 		echo "  ~/bin -> .config/common/bin already; scripts are available by their .sh names"; \
 	else \
 		mkdir -p $(HOME)/bin; \
-		for f in $$(find $(PWD)/.config/common/bin -type f -name "*.sh" ! -path "*/.tests/*"); do \
+		for f in $$(find $(PWD)/.config/common/bin -type f \( -name "*.sh" -o -name "*.py" \) ! -path "*/.tests/*"); do \
 			rel=$${f#$(PWD)/.config/common/bin/}; \
 			dir=$$(dirname $$rel); \
 			dest=$(HOME)/bin/$$([ "$$dir" = "." ] && echo "" || echo "$$dir/")$$(basename $$rel .sh); \

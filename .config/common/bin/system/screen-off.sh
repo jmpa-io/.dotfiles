@@ -13,7 +13,10 @@ flock -n 9 || exit 0
 
 notify "Screen off"
 sleep 1
-xset dpms force off || exit 1
+if ! xset dpms force off 2>/dev/null; then
+  notify "Could not turn the screen off"
+  exit 1
+fi
 sleep 1
 while xset q | grep -qE 'Monitor is (Off|Standby|Suspend)'; do sleep 0.5; done
 notify "Screen on"

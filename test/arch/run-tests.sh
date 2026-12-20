@@ -41,6 +41,7 @@ step "scripts: i3exit dry-run" bash -c 'I3EXIT_DRY_RUN=1 "$HOME/bin/system/i3exi
 step "scripts: faillock label runs" bash -c '"$HOME/bin/system/polybar-faillock-status.sh"; true'
 
 step "desktop smoke test (headless i3/polybar/dunst)" bash "$HOME/.dotfiles/test/arch/desktop-smoke.sh"
+step "hotkey popups and lock screen" bash "$HOME/.dotfiles/test/arch/features-check.sh"
 
 echo
 echo "=== SUMMARY: $fails step(s) failed"

@@ -4,8 +4,12 @@
 # here as well would undo it.
 
 sleep 0.5 # give the kernel time to switch.
-states=$(rfkill -n -o SOFT) || exit 1
-[[ -n "$states" ]] || exit 1
+states=$(rfkill -n -o SOFT 2>/dev/null)
+if [[ -z "$states" ]]; then
+  notify-send -a airplane -i "$HOME/.dotfiles/.config/dunst/icons/airplane-off.svg" -t 2000 \
+    -h string:x-dunst-stack-tag:airplane "No wireless radios found"
+  exit 1
+fi
 
 # airplane mode is on when no radio is left unblocked.
 if grep -qw unblocked <<<"$states"; then

@@ -9,7 +9,10 @@ notify() {
 query=$(xrandr --query) || exit 1
 laptop=$(awk '$2 == "connected" && $1 ~ /^eDP/ { print $1; exit }' <<<"$query")
 external=$(awk '$2 == "connected" && $1 !~ /^eDP/ { print $1; exit }' <<<"$query")
-[[ -n "$laptop" ]] || exit 1
+if [[ -z "$laptop" ]]; then
+  notify "No laptop screen found"
+  exit 1
+fi
 
 if [[ -z "$external" ]]; then
   # switch off any output that is still set up for a screen which has been unplugged.
