@@ -9,7 +9,7 @@ choice=$({
 } | rofi -dmenu -sep '|' -show-icons -format i -no-custom -hover-select \
       -me-select-entry '' -me-accept-entry MousePrimary -theme ~/.i3/power-menu.rasi)
 case "$choice" in
-  1) systemctl poweroff ;;
-  2) systemctl reboot ;;
-  3) systemctl suspend ;;
+  1) "$HOME/bin/system/i3exit.sh" shutdown ;;
+  2) "$HOME/bin/system/i3exit.sh" reboot ;;
+  3) "$HOME/bin/system/i3exit.sh" suspend ;;
 esac
