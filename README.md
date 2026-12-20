@@ -44,6 +44,10 @@ For a server or LXC (e.g. `claude-box`), install only the terminal-safe subset (
 git clone https://github.com/jmpa-io/.dotfiles ~/.dotfiles && ~/.dotfiles/bin/install-headless.sh
 ```
 
+## Features
+
+See [FEATURES.md](FEATURES.md) for the desktop hotkeys, popups and lock screen, with pictures.
+
 ## Tools
 
 See [docs/tools.md](docs/tools.md) for a full inventory of every tool, CLI, plugin, and binary used in this repo — including a gap analysis of what's missing.

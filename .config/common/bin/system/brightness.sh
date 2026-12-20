@@ -23,7 +23,10 @@ down) change="$step-" ;;
 esac
 
 # -m prints "device,class,current,percent,max" for the device after the change.
-out=$(brightnessctl "${args[@]}" -m --min-value="$min" set "$change") || exit 1
+if ! out=$(brightnessctl "${args[@]}" -m --min-value="$min" set "$change"); then
+  notify-send -a brightness -i "$icon" -t 2000 -h "string:x-dunst-stack-tag:$1-brightness" "$label not available"
+  exit 1
+fi
 IFS=, read -r _ _ _ percent _ <<<"$out"
 
 # the stack tag makes each popup replace the last one.

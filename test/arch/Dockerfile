@@ -8,7 +8,7 @@ FROM ${BASE_IMAGE}
 
 # base tools + a non-root user: makepkg (AUR builds) refuses to run as root. The passwordless
 # sudo is for the test run only (pacman, /etc installs); this image is not meant to be shipped.
-RUN pacman -Syu --noconfirm --needed base-devel git sudo make shellcheck xorg-server-xvfb xorg-xdpyinfo imagemagick \
+RUN pacman -Syu --noconfirm --needed base-devel git sudo make shellcheck xorg-server-xvfb xorg-xdpyinfo imagemagick xdotool jq \
  && useradd -m -G wheel tester \
  && echo '%wheel ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/wheel \
  && chmod 0440 /etc/sudoers.d/wheel \

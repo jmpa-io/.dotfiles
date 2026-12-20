@@ -33,7 +33,11 @@ bgArgs=(--blur 10)
 indArgs=()
 if hash magick scrot 2>/dev/null && scrot -o "$bg" 2>/dev/null &&
   read -r w h < <(magick identify -format '%w %h\n' "$bg"); then
-  pct=$((h * zoom / 768))
+  # i3lock draws the ring on the first monitor, the screenshot spans all of them: centre on that monitor.
+  mw=$w mh=$h mx=0 my=0
+  [[ "$(xrandr --listmonitors 2>/dev/null)" =~ 0:[^$'\n']*\ ([0-9]+)/[0-9]+x([0-9]+)/[0-9]+\+([0-9]+)\+([0-9]+) ]] &&
+    mw=${BASH_REMATCH[1]} mh=${BASH_REMATCH[2]} mx=${BASH_REMATCH[3]} my=${BASH_REMATCH[4]}
+  pct=$((mh * zoom / 768))
   radius=$(sc 200)
   user="${USER:-$(id -un)}"
   up="$(uptime -p 2>/dev/null | sed 's/^up //')"
@@ -46,7 +50,7 @@ if hash magick scrot 2>/dev/null && scrot -o "$bg" 2>/dev/null &&
   boxW=$((pad * 2 + keyW + charW * longest)) boxH=$((titleH + $(sc 12) + rowH * 3 + $(sc 4)))
   # lift the ring so ring + info panel are centred on screen as one group.
   lift=$((boxH / 2 + $(sc 12)))
-  cx=$((w / 2)) cy=$((h / 2 - lift))
+  cx=$((mx + mw / 2)) cy=$((my + mh / 2 - lift))
   boxX=$((cx - boxW / 2)) boxTop=$((cy + radius + $(sc 24))) tx=$((cx - boxW / 2 + pad))
   rowsTop=$((boxTop + titleH + $(sc 12)))
   # no -gravity: -annotate then positions by baseline, so mixed glyph heights line up.

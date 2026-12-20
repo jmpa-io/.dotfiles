@@ -3,8 +3,14 @@
 # calls it. An external mouse is not affected.
 
 # xinput prefixes the name of a disabled device with a marker, so strip it before the lookup.
+missing() {
+  notify-send -a touchpad -i "$HOME/.dotfiles/.config/dunst/icons/touchpad-off.svg" -t 2000 -h string:x-dunst-stack-tag:touchpad "No touchpad found"
+  exit 1
+}
+
 name=$(xinput list --name-only | grep -m1 -i 'touchpad' | sed 's/^∼ //')
-id=$(xinput list --id-only "$name") || exit 1
+[[ -n "$name" ]] || missing
+id=$(xinput list --id-only "$name") || missing
 
 if xinput list-props "$id" | grep -qE 'Device Enabled.*:[[:space:]]*1$'; then
   xinput disable "$id" || exit 1
