@@ -5,22 +5,34 @@
 #
 #   [--mini]  print the short form.
 
-# the toggle script sends USR1 to redraw at once; the timer catches any other change.
-trap : USR1
+mode="${1:-}"
+last=""
+told=0
 
-# render sets "line". No subshell: USR1 would kill one.
-render() {
-  local icon='%{F#E07E7E}🔓%{F-}'
-  pgrep -x -u "$UID" xautolock >/dev/null && icon='%{F#7EE081}🔒%{F-}'
+# show prints the icon for "on" or "off", if it changed.
+show() {
+  local icon='%{F#E07E7E}🔓%{F-}' line
+  [[ "$1" == on ]] && icon='%{F#7EE081}🔒%{F-}'
   line="🖥️ [$icon]"
-  [[ "${1:-}" == "--mini" ]] && line="$icon"
+  [[ "$mode" == "--mini" ]] && line="$icon"
+  [[ "$line" == "$last" ]] && return 0
+  last="$line"
+  echo "$line" || exit 0
 }
 
-last=""
+# the toggle script says what it is about to do (USR1: on, USR2: off), so the
+# icon changes at once. The next check, a full interval later, confirms it.
+trap 'told=1; show on' USR1
+trap 'told=1; show off' USR2
+
+check() {
+  local state=off
+  pgrep -x -u "$UID" xautolock >/dev/null && state=on
+  ((told)) || show "$state" # a signal during pgrep wins.
+}
+
 while :; do
-  render "${1:-}"
-  [[ "$line" != "$last" ]] && { echo "$line" || exit 0; }
-  last="$line"
+  if ((told)); then told=0; else check; fi
   sleep "${INTERVAL:-1}" &
   wait "$!"
 done
