@@ -5,16 +5,22 @@
 #
 #   [--mini]  print the short form.
 
+# the toggle script sends USR1 to redraw at once; the timer catches any other change.
+trap : USR1
+
+# render sets "line". No subshell: USR1 would kill one.
 render() {
   local icon='%{F#E07E7E}🔓%{F-}'
   pgrep -x -u "$UID" xautolock >/dev/null && icon='%{F#7EE081}🔒%{F-}'
-  [[ "${1:-}" == "--mini" ]] && echo "$icon" || echo "🖥️ [$icon]"
+  line="🖥️ [$icon]"
+  [[ "${1:-}" == "--mini" ]] && line="$icon"
 }
 
 last=""
 while :; do
-  line=$(render "${1:-}")
+  render "${1:-}"
   [[ "$line" != "$last" ]] && { echo "$line" || exit 0; }
   last="$line"
-  sleep "${INTERVAL:-1}"
+  sleep "${INTERVAL:-1}" &
+  wait "$!"
 done
