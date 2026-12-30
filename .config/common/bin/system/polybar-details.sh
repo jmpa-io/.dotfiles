@@ -85,7 +85,7 @@ info() {
   xautolock)
     if pgrep -x xautolock >/dev/null; then echo "Auto-lock is ON"; else echo "Auto-lock is OFF"; fi
     action "Turn auto-lock on / off" "$bin/polybar-xautolock-toggle.sh"
-    action "Lock screen now" "loginctl lock-session"
+    action "Lock screen now" "$bin/lock.sh"
     ;;
   collapse)
     echo "Click: switch the whole bar between mini and full"
