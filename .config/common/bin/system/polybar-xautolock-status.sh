@@ -1,14 +1,20 @@
 #!/usr/bin/env bash
-# This script is used to determine if xautolock is currently locked or not,
-# and is largely used to display an icon in polybar.
+# This script displays in polybar whether auto-lock (xautolock) is running.
+# It keeps running (tail = true) and prints again whenever the state changes:
+# polybar 3.7 cannot be told to re-run a custom/script module.
+#
+#   [--mini]  print the short form.
 
-# Check if xautolock is running.
-pidFile="$HOME/.xautolock.pid"
-if [[ -f "$pidFile" ]]; then
-  if ps -p "$(<"$pidFile")" >/dev/null 2>&1; then
-    [[ "${1:-}" == "--mini" ]] && echo "%{F#7EE081}🔒%{F-}" || echo "🖥️ [%{F#7EE081}🔒%{F-}]"
-    exit 0
-  fi
-fi
+render() {
+  local icon='%{F#E07E7E}🔓%{F-}'
+  pgrep -x -u "$UID" xautolock >/dev/null && icon='%{F#7EE081}🔒%{F-}'
+  [[ "${1:-}" == "--mini" ]] && echo "$icon" || echo "🖥️ [$icon]"
+}
 
-[[ "${1:-}" == "--mini" ]] && echo "%{F#E07E7E}🔓%{F-}" || echo "🖥️ [%{F#E07E7E}🔓%{F-}]"
+last=""
+while :; do
+  line=$(render "${1:-}")
+  [[ "$line" != "$last" ]] && { echo "$line" || exit 0; }
+  last="$line"
+  sleep "${INTERVAL:-1}"
+done

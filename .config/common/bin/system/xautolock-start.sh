@@ -6,15 +6,8 @@
 # - when toggled (by polybar).
 
 # Exit early if xautolock is already running.
-pidFile="$HOME/.xautolock.pid"
-if [[ -f "$pidFile" ]]; then
-  ps -p "$(<"$pidFile")" >/dev/null 2>&1 &&
-    { exit 0; }
-fi
+pgrep -x -u "$UID" xautolock >/dev/null && exit 0
 
 # Start xautolock.
 xautolock -time 10 -locker "$HOME/bin/system/lock.sh" &
-pid="$!"
-disown "$pid"
-ps -p "$pid" >/dev/null 2>&1 &&
-  { echo "$pid" >"$pidFile"; }
+disown
